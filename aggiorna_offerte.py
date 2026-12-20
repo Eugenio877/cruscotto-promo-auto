@@ -37,6 +37,7 @@ import os
 import re
 import sys
 import time
+import unicodedata
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from urllib.parse import urlsplit, urlunsplit
@@ -246,6 +247,11 @@ def costruisci_query(mese_it: str, anno: int) -> list[str]:
         f"promozioni offerte auto {mese_anno} senza finanziamento MG OR DR OR EVO OR Omoda OR Jaecoo OR EMC OR Sportequipe",
         f"promozioni offerte auto {mese_anno} senza finanziamento Honda OR Mitsubishi OR Subaru OR KGM OR SsangYong OR Mini",
         f"promozioni offerte auto {mese_anno} senza finanziamento Audi OR BMW OR Mercedes OR Volvo OR Cupra",
+        # --- Query per i LISTINI UFFICIALI (marchi che fanno poche promo) ---
+        f"auto nuove sotto 30000 euro prezzo di listino {anno} Italia benzina ibrida GPL",
+        f"listino prezzi auto nuove {anno} Dacia OR Suzuki OR DR OR EVO OR MG Italia",
+        f"listino prezzi auto nuove {anno} Toyota OR Hyundai OR Kia OR Skoda OR Renault Italia",
+        f"listino prezzi auto nuove {anno} Volkswagen OR Seat OR Ford OR Fiat OR Peugeot Italia",
     ]
 
 
@@ -384,7 +390,10 @@ def raccogli_documenti(query_list: list[str], api_key: str) -> tuple[list[dict],
 # Estrazione con DeepSeek
 # ---------------------------------------------------------------------------
 PROMPT_SISTEMA = """Sei un analista automobilistico italiano estremamente severo. Il tuo compito
-è estrarre SOLO promozioni reali di AUTO NUOVE acquistabili IN CONTANTI in Italia.
+è estrarre SOLO AUTO NUOVE acquistabili IN CONTANTI in Italia, in due categorie distinte:
+- "promozione": c'è un prezzo promozionale/scontato dichiarato nel testo;
+- "listino": NON c'è promozione, ma il testo riporta il prezzo di listino ufficiale
+  chiavi in mano (es. "prezzo di listino", "a partire da", "listino Italia").
 Il tuo errore più grave è inventare o accettare un'offerta falsa: in caso di dubbio, SCARTA.
 
 REGOLE TASSATIVE
@@ -436,7 +445,29 @@ REGOLE TASSATIVE
    - "richiede_finanziamento": true se il prezzo esiste SOLO con finanziamento
      (in tal caso verrà scartata).
 
-8) FORMATO DI RISPOSTA.
+8) TIPO_OFFERTA — OBBLIGATORIO: "promozione" oppure "listino".
+   a) "promozione": SOLO se il testo dichiara ESPLICITAMENTE uno sconto o un prezzo
+      promozionale valido in contanti senza finanziamento (es. "12.950 € in contanti",
+      "sconto di 3.000 €", "promozione di dicembre"). Compila prezzo_listino e
+      prezzo_contanti_senza_rottamazione / prezzo_contanti_con_rottamazione come
+      indicato nel testo.
+   b) "listino": quando NON c'è alcuna promozione attiva, ma il testo riporta
+      chiaramente il prezzo di listino ufficiale chiavi in mano (frasi tipo
+      "prezzo di listino", "a partire da", "listino Italia"), purché sia <= 30.000 €
+      e NON sia un prezzo legato a finanziamento, rate, TAN o TAEG. In questo caso DEVI:
+        - tipo_offerta = "listino"
+        - prezzo_listino = prezzo_contanti_senza_rottamazione = prezzo di listino ufficiale
+        - prezzo_contanti_con_rottamazione = null
+        - rottamazione_obbligatoria = false
+        - citazione_verifica = frase letterale che indica il prezzo di listino ufficiale
+   c) Se il testo riporta SIA il listino SIA un prezzo promozionale in contanti,
+      scegli "promozione" e valorizza anche prezzo_listino se presente.
+   d) Non usare "listino" per usato, km0, noleggio/leasing, né per prezzi "da"
+      ambigui senza indicazione di listino ufficiale. In caso di dubbio tra i due tipi,
+      se il testo parla di sconto/promozione scegli "promozione", se parla di listino
+      ufficiale scegli "listino", altrimenti SCARTA l'auto.
+
+9) FORMATO DI RISPOSTA.
    Rispondi SOLO con un oggetto JSON valido, senza testo prima o dopo:
 
 {
@@ -446,6 +477,7 @@ REGOLE TASSATIVE
       "modello": "string",
       "allestimento_motore": "string o null",
       "alimentazione": "Benzina | Mild Hybrid | Full Hybrid | GPL | Diesel | Metano",
+      "tipo_offerta": "promozione | listino",
       "elettrica_o_plugin": false,
       "prezzo_listino": 0,
       "prezzo_contanti_senza_rottamazione": 0,
@@ -652,6 +684,19 @@ def normalizza_alimentazione(valore) -> str:
     return testo
 
 
+def normalizza_tipo_offerta(valore) -> str:
+    """
+    Riporta il tipo offerta a "promozione" o "listino".
+    Default: "promozione" se il campo manca o non è riconoscibile.
+    """
+    testo = _testo_min(valore).lower()
+    if not testo:
+        return "promozione"
+    if "listino" in testo:
+        return "listino"
+    return "promozione"
+
+
 def _testo_min(valore) -> str:
     return re.sub(r"\s+", " ", str(valore or "")).strip()
 
@@ -704,6 +749,28 @@ def _scadenza_iso(valore) -> str | None:
     return data.isoformat()
 
 
+def _norm_chiave(testo) -> str:
+    """Normalizza per la chiave di deduplica: accenti, parentesi, punteggiatura, spazi."""
+    t = unicodedata.normalize("NFKD", str(testo or ""))
+    t = "".join(ch for ch in t if not unicodedata.combining(ch))
+    t = re.sub(r"\(.*?\)", " ", t)
+    t = re.sub(r"[^a-z0-9]+", " ", t.lower())
+    return t.strip()
+
+
+def _chiave_dedup(marca: str, modello: str, alimentazione: str) -> tuple:
+    """
+    Chiave di deduplica tollerante alle varianti di scrittura:
+    "MG / MG3", "MG / MG 3", "MG / 3" collassano sulla stessa chiave
+    (stessi spazi/accenti e prefisso marca rimosso dal modello).
+    """
+    marca_norm = _norm_chiave(marca).replace(" ", "")
+    modello_norm = _norm_chiave(modello).replace(" ", "")
+    if marca_norm and modello_norm.startswith(marca_norm) and len(modello_norm) > len(marca_norm):
+        modello_norm = modello_norm[len(marca_norm):]
+    return marca_norm, modello_norm, _norm_chiave(alimentazione).replace(" ", "")
+
+
 def filtra_offerte(grezze: list[dict], oggi: date) -> tuple[list[dict], dict]:
     """
     Applica in sequenza il doppio filtro anti-bufala e ritorna
@@ -751,6 +818,17 @@ def filtra_offerte(grezze: list[dict], oggi: date) -> tuple[list[dict], dict]:
         if con_rott is not None and con_rott < PREZZO_MIN:
             con_rott = None
 
+        # 2-bis) TIPO OFFERTA: "promozione" oppure "listino"
+        tipo_offerta = normalizza_tipo_offerta(grezza.get("tipo_offerta"))
+        if tipo_offerta == "listino":
+            # Regole fisse per il listino ufficiale: listino == prezzo contanti,
+            # nessun prezzo con rottamazione, rottamazione non obbligatoria.
+            if listino is None and senza_rott is not None:
+                listino = senza_rott
+            if senza_rott is None and listino is not None:
+                senza_rott = listino
+            con_rott = None
+
         candidati = [p for p in (senza_rott, con_rott) if p is not None]
         if not candidati:
             scarti["prezzo_non_valido"] += 1
@@ -788,8 +866,8 @@ def filtra_offerte(grezze: list[dict], oggi: date) -> tuple[list[dict], dict]:
         if consumo is None:
             consumo = float(CONSUMO_DEFAULT.get(alimentazione, 6.0))
 
-        rottamazione_obbligatoria = bool(grezza.get("rottamazione_obbligatoria")) or (
-            senza_rott is None and con_rott is not None
+        rottamazione_obbligatoria = False if tipo_offerta == "listino" else (
+            bool(grezza.get("rottamazione_obbligatoria")) or (senza_rott is None and con_rott is not None)
         )
 
         offerta = {
@@ -797,6 +875,7 @@ def filtra_offerte(grezze: list[dict], oggi: date) -> tuple[list[dict], dict]:
             "modello": modello,
             "allestimento_motore": allestimento,
             "alimentazione": alimentazione,
+            "tipo_offerta": tipo_offerta,
             "elettrica_o_plugin": False,
             "prezzo_listino": listino,
             "prezzo_contanti_senza_rottamazione": senza_rott,
@@ -818,22 +897,37 @@ def filtra_offerte(grezze: list[dict], oggi: date) -> tuple[list[dict], dict]:
             "listino_alzato": False,
         }
 
-        # 8) DEDUPLICAZIONE INTELLIGENTE: tiene il record più completo
-        chiave = (marca.lower(), modello.lower(), alimentazione.lower())
+        # 8) DEDUPLICAZIONE INTELLIGENTE:
+        #    - a parità di chiave vince SEMPRE la "promozione" sul "listino";
+        #    - tra record dello stesso tipo vince il più completo (poi il prezzo più basso);
+        #    - se la voce tenuta non aveva il prezzo di listino, lo recupera dallo scartato.
+        chiave = _chiave_dedup(marca, modello, alimentazione)
         if chiave in indice_per_chiave:
             scarti["duplicato"] += 1
             posizione = indice_per_chiave[chiave]
             esistente = valide[posizione]
-            if _punteggio_completezza(offerta) > _punteggio_completezza(esistente) or (
-                _punteggio_completezza(offerta) == _punteggio_completezza(esistente)
-                and prezzo_migliore < esistente["prezzo_migliore"]
-            ):
+            if _preferisci(offerta, esistente):
+                if offerta["prezzo_listino"] is None and esistente.get("prezzo_listino") is not None:
+                    offerta["prezzo_listino"] = esistente["prezzo_listino"]
                 valide[posizione] = offerta
+            elif esistente.get("prezzo_listino") is None and offerta.get("prezzo_listino") is not None:
+                esistente["prezzo_listino"] = offerta["prezzo_listino"]
         else:
             indice_per_chiave[chiave] = len(valide)
             valide.append(offerta)
 
     return valide, scarti
+
+
+def _preferisci(nuova: dict, esistente: dict) -> bool:
+    """Regola di deduplicazione: la promozione batte sempre il listino."""
+    if nuova.get("tipo_offerta") != esistente.get("tipo_offerta"):
+        return nuova.get("tipo_offerta") == "promozione"
+    punteggio_nuova = _punteggio_completezza(nuova)
+    punteggio_esistente = _punteggio_completezza(esistente)
+    if punteggio_nuova != punteggio_esistente:
+        return punteggio_nuova > punteggio_esistente
+    return nuova.get("prezzo_migliore", 0) < esistente.get("prezzo_migliore", 0)
 
 
 def _punteggio_completezza(offerta: dict) -> int:
@@ -955,9 +1049,13 @@ def _escape(testo) -> str:
 
 
 def _badge_html(offerta: dict) -> str:
-    """Badge storico compatti per la riga dell'email."""
+    """Badge compatti per la riga dell'email: tipo offerta + storico prezzi."""
     stile = "color:#ffffff;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700;"
     pezzi = []
+    if (offerta.get("tipo_offerta") or "promozione") == "listino":
+        pezzi.append(f'<span style="background:#475569;{stile}">[LISTINO]</span>')
+    else:
+        pezzi.append(f'<span style="background:#065f46;{stile}">[PROMO]</span>')
     stato = offerta.get("stato_storico")
     delta = offerta.get("delta_prezzo")
     if stato == "nuova":
@@ -980,7 +1078,9 @@ def _riga_email(offerta: dict) -> str:
 
     senza = offerta.get("prezzo_contanti_senza_rottamazione")
     con = offerta.get("prezzo_contanti_con_rottamazione")
-    if senza and con:
+    if (offerta.get("tipo_offerta") or "promozione") == "listino":
+        altra = "Prezzo di listino ufficiale, <b>nessuna promozione</b>"
+    elif senza and con:
         altra = f"Senza rottamazione: <b>{euro(senza)}</b> · Con rottamazione: <b>{euro(con)}</b>"
     elif offerta.get("rottamazione_obbligatoria"):
         altra = "Prezzo valido <b>solo con rottamazione</b>"
@@ -1019,9 +1119,14 @@ def costruisci_email(offerte: list[dict], meta: dict) -> tuple[str, str]:
     nuove = meta.get("nuove_offerte", 0)
     ribassi = meta.get("ribassi", 0)
     totale = len(offerte)
+    promozioni = sum(1 for o in offerte if (o.get("tipo_offerta") or "promozione") == "promozione")
+    solo_listino = totale - promozioni
     oggetto = (
         f"Cruscotto Auto \u2264 30.000 \u20ac ({data_it}): "
-        f"{totale} offerte ({nuove} novit\u00e0, {ribassi} ribassi)"
+        f"{totale} auto ({promozioni} promo + {solo_listino} listino, {nuove} novit\u00e0, {ribassi} ribassi)"
+    )
+    riepilogo_tipi = (
+        f"{promozioni} in promozione + {solo_listino} a listino senza promo"
     )
 
     dashboard_url = (os.getenv("DASHBOARD_URL") or "").strip()
@@ -1048,6 +1153,7 @@ def costruisci_email(offerte: list[dict], meta: dict) -> tuple[str, str]:
         .replace("__TOTALE__", str(totale))
         .replace("__NUOVE__", str(nuove))
         .replace("__RIBASSI__", str(ribassi))
+        .replace("__RIEPILOGO_TIPI__", _escape(riepilogo_tipi))
         .replace("__PULSANTE__", pulsante)
         .replace("__RIGHE__", righe)
     )
@@ -1108,6 +1214,7 @@ TEMPLATE_EMAIL_A = """<!DOCTYPE html>
 </td>
 </tr>
 </table>
+<div style="text-align:center;font-size:12px;color:#4b5563;margin-top:8px;">__RIEPILOGO_TIPI__</div>
 __PULSANTE__
 </td></tr>
 <tr><td style="padding-top:16px;">
@@ -1240,6 +1347,10 @@ def main(argv=None) -> int:
     ribassi = sum(1 for o in valide if o.get("stato_storico") == "prezzo_sceso")
     log(f"Storico aggiornato: {nuove} novità, {ribassi} ribassi, {len(storico)} chiavi in memoria")
 
+    totale_promozioni = sum(1 for o in valide if o.get("tipo_offerta") == "promozione")
+    totale_listino = len(valide) - totale_promozioni
+    log(f"Ripartizione: {totale_promozioni} in promozione + {totale_listino} a listino senza promo")
+
     # --- 5) Salvataggio JSON ---------------------------------------------------
     meta = {
         "aggiornato_il": adesso.isoformat(timespec="seconds"),
@@ -1247,6 +1358,8 @@ def main(argv=None) -> int:
         "mese_riferimento": f"{mese_it} {anno}",
         "fonti_analizzate": len(documenti),
         "totale_offerte": len(valide),
+        "totale_promozioni": totale_promozioni,
+        "totale_listino": totale_listino,
         "nuove_offerte": nuove,
         "ribassi": ribassi,
         "offerte": valide,

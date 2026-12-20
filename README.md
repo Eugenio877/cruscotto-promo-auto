@@ -4,6 +4,16 @@ Sistema automatico che ogni **domenica alle 08:00 (ora italiana)** cerca le vere
 **auto nuove** in Italia acquistabili **in contanti**, senza obbligo di finanziamento, fino a
 **30.000 €**, **escludendo 100% elettriche (BEV) e plug-in hybrid (PHEV)**.
 
+Oltre alle promozioni, raccoglie anche i **prezzi di listino ufficiali (senza promozione)** delle
+auto nuove sotto 30.000 €, tenendoli **distinti** con il campo `tipo_offerta`:
+- `"promozione"` → sconto/prezzo promozionale dichiarato nel testo, valido in contanti;
+- `"listino"` → nessuna promozione attiva, ma prezzo di listino ufficiale chiavi in mano
+  (in questo caso `prezzo_listino` = `prezzo_contanti_senza_rottamazione`,
+  `prezzo_contanti_con_rottamazione` = `null`, `rottamazione_obbligatoria` = `false`).
+
+Se la stessa auto (`marca|modello|alimentazione`) compare sia come promozione sia a listino,
+vince **sempre la promozione** (recuperando il `prezzo_listino` dalla voce di listino se mancava).
+
 Produce tre cose:
 
 1. `docs/offerte.json` — le offerte valide della settimana (letto dalla dashboard);
@@ -17,7 +27,7 @@ Obiettivi: **zero false offerte, zero EV/plug-in, zero chiamate API quando si ap
 ## 1. Come funziona (catena di filtri)
 
 ```
-Tavily (12 query, solo ultimo mese)
+Tavily (16 query: 12 promozioni + 4 listini, solo ultimo mese)
         ↓  documenti unici, estratti puliti max 4.500 caratteri
 DeepSeek (JSON mode, temperatura 0.0, batch da 4 documenti)
         ↓  prompt severissimo: solo auto nuove, solo prezzi in contanti espliciti
@@ -44,6 +54,7 @@ non arriva mai in dashboard.
 | Prezzi sopra 30.000 € | scartate |
 | Offerte senza citazione letterale + URL fonte | scartate |
 | Offerte scadute (`scadenza_iso` < oggi) | scartate |
+| Prezzi di listino ufficiale senza promozione | **inclusi** ma taggati `LISTINO` (mai spacciati per promozioni) |
 
 ---
 
@@ -129,7 +140,10 @@ python -m http.server 8000 --directory docs
 ### Le 3 schede
 
 1. **Offerte & Filtri** — parametri personali (valore usato, km/anno, calcolatore Bonifico Reale),
-   filtri istantanei (testo, marca, alimentazione, budget, rottamazione, novità/ribassi, ordinamento).
+   filtro rapido **Tipo offerta** (Tutte / Solo Promozioni / Solo Listino senza promo), filtri
+   istantanei (testo, marca, alimentazione, budget, rottamazione, novità/ribassi, ordinamento).
+   Ogni card porta il badge **PROMO** (verde) o **LISTINO** (grigio-blu) e gli stessi calcolatori
+   (Costo Netto Reale, Bonifico Reale, carburante, costo 5 anni) valgono per entrambi i tipi.
    Per ogni offerta: badge storico, Costo Netto Reale, bonifico stimato, garanzia, stima carburante,
    allarme vincoli, citazione di verifica e link alla fonte.
 2. **Smaschera Preventivi & Checklist** — confronto di 3 preventivi reali affiancati, con evidenza

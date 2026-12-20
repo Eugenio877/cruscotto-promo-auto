@@ -88,6 +88,8 @@ input[type="range"]{width:100%;accent-color:#065f46}
 .badge.plain{background:#f1f5f9;color:#475569;border:1px solid #e2e8f0}
 .badge.warn{background:var(--amber-bg);color:#78350f;border:1px solid #fcd34d}
 .badge.ok{background:#dcfce7;color:#14532d;border:1px solid #86efac}
+.badge.tipo-promo{background:#065f46;color:#ffffff}
+.badge.tipo-listino{background:#475569;color:#ffffff}
 .price-main{font-size:26px;font-weight:800;color:var(--green);letter-spacing:-.5px}
 .price-main span{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:0}
 .price-list{font-size:12.5px;color:var(--muted);text-decoration:line-through}
@@ -144,10 +146,12 @@ footer.site{color:var(--muted);font-size:12px;text-align:center;padding:18px 16p
 <header class="topbar">
   <div class="wrap">
     <h1>🛡️ Cruscotto Anti-Spennamento Auto</h1>
-    <p class="sub">Auto <b>nuove</b>, pagate <b>in contanti</b>, senza obbligo di finanziamento, fino a <b>30.000 €</b>. Esclusi 100% elettriche e plug-in hybrid. Ogni offerta ha citazione e URL della fonte.</p>
+    <p class="sub">Auto <b>nuove</b>, pagate <b>in contanti</b>, senza obbligo di finanziamento, fino a <b>30.000 €</b>: <b>promozioni verificate</b> e <b>prezzi di listino ufficiali</b>, tenuti distinti. Esclusi 100% elettriche e plug-in hybrid. Ogni scheda ha citazione e URL della fonte.</p>
     <div class="stats">
       <span class="stat">Aggiornato: <b id="statAgg">—</b></span>
-      <span class="stat">Offerte: <b id="statTot">0</b></span>
+      <span class="stat">Auto totali: <b id="statTot">0</b></span>
+      <span class="stat">Promozioni: <b id="statPromo">0</b></span>
+      <span class="stat">Listino (senza promo): <b id="statListino">0</b></span>
       <span class="stat">Novità: <b id="statNuove">0</b></span>
       <span class="stat">Ribassi: <b id="statRibassi">0</b></span>
       <span class="stat">Fonti analizzate: <b id="statFonti">0</b></span>
@@ -211,6 +215,11 @@ footer.site{color:var(--muted);font-size:12px;text-align:center;padding:18px 16p
             <option value="marca">Marca (A-Z)</option>
           </select>
         </label>
+      </div>
+      <div style="margin-top:14px">
+        <div class="hint" style="margin-bottom:6px">Tipo offerta</div>
+        <div class="chips" id="chipsTipo"></div>
+        <div class="hint" style="margin-top:6px">PROMO = sconto verificato in contanti · LISTINO = prezzo di listino ufficiale senza promozione</div>
       </div>
       <div style="margin-top:14px">
         <div class="hint" style="margin-bottom:6px">Alimentazione</div>
@@ -315,6 +324,10 @@ const store = {
 const PREZZO_CARBURANTE = { 'Benzina': 1.80, 'Mild Hybrid': 1.80, 'Full Hybrid': 1.80, 'GPL': 0.73, 'Diesel': 1.72, 'Metano': 1.40 };
 const SPESA_FISSA_ANNUA = 1000; /* assicurazione + bollo + manutenzione, stima prudenziale */
 const ALIMENTAZIONI = ['Tutte', 'Benzina', 'Mild Hybrid', 'Full Hybrid', 'GPL', 'Diesel', 'Metano'];
+const TIPI_OFFERTA = [['tutte', 'Tutte'], ['promozione', 'Solo Promozioni'], ['listino', 'Solo Listino (senza promo)']];
+
+/* "promozione" (default) oppure "listino": prezzo di listino ufficiale senza promo */
+function tipoOfferta(o) { return (o && o.tipo_offerta === 'listino') ? 'listino' : 'promozione'; }
 
 let DATI = { offerte: [] };
 
@@ -328,7 +341,7 @@ const params = {
   verniceOn: store.get('pVerniceOn', false)
 };
 
-const filtri = { cerca: '', marca: '', alim: 'Tutte', budget: 30000, noRott: false, soloNovita: false, ordina: 'costo' };
+const filtri = { cerca: '', marca: '', alim: 'Tutte', tipo: 'tutte', budget: 30000, noRott: false, soloNovita: false, ordina: 'costo' };
 
 /* ------------------------------------------------------------
    Radar Timing Trattativa
@@ -392,6 +405,19 @@ function aggiornaHeader() {
   $('#statNuove').textContent = DATI.nuove_offerte ? DATI.nuove_offerte : 0;
   $('#statRibassi').textContent = DATI.ribassi ? DATI.ribassi : 0;
   $('#statFonti').textContent = DATI.fonti_analizzate ? DATI.fonti_analizzate : 0;
+
+  /* Riepilogo separato Promozioni vs Listino (fallback: conto dalle offerte) */
+  const promo = (DATI.totale_promozioni !== undefined && DATI.totale_promozioni !== null)
+    ? DATI.totale_promozioni
+    : DATI.offerte.filter(function (o) { return tipoOfferta(o) === 'promozione'; }).length;
+  const soloListino = (DATI.totale_listino !== undefined && DATI.totale_listino !== null)
+    ? DATI.totale_listino
+    : DATI.offerte.length - promo;
+  const elPromo = $('#statPromo');
+  const elListino = $('#statListino');
+  if (elPromo) elPromo.textContent = promo;
+  if (elListino) elListino.textContent = soloListino;
+
   const quando = DATI.data_italiana || (DATI.aggiornato_il ? String(DATI.aggiornato_il).slice(0, 10) : '');
   $('#statAgg').textContent = quando || 'in attesa del primo aggiornamento';
 }
@@ -430,6 +456,20 @@ function popolaFiltri() {
   sel.innerHTML = '<option value="">Tutte le marche</option>' +
     marche.map(function (m) { return '<option value="' + escapeHtml(m) + '">' + escapeHtml(m) + '</option>'; }).join('');
   sel.value = filtri.marca;
+
+  const chipsTipo = $('#chipsTipo');
+  if (chipsTipo) {
+    chipsTipo.innerHTML = TIPI_OFFERTA.map(function (t) {
+      const conta = t[0] === 'tutte'
+        ? DATI.offerte.length
+        : DATI.offerte.filter(function (o) { return tipoOfferta(o) === t[0]; }).length;
+      return '<button type="button" class="chip' + (filtri.tipo === t[0] ? ' active' : '') + '" data-tipo="' + t[0] + '">' +
+        escapeHtml(t[1]) + ' <span style="opacity:.65">' + conta + '</span></button>';
+    }).join('');
+    $$('#chipsTipo .chip').forEach(function (c) {
+      c.addEventListener('click', function () { filtri.tipo = c.dataset.tipo; popolaFiltri(); renderOfferte(); });
+    });
+  }
 
   const chips = $('#chipsAlim');
   chips.innerHTML = ALIMENTAZIONI.map(function (a) {
@@ -563,16 +603,30 @@ function badgesStorico(o) {
   return b.join('');
 }
 
+function badgeTipo(tipo) {
+  if (tipo === 'listino') {
+    return '<span class="badge tipo-listino" title="Prezzo di listino ufficiale, senza promozione">LISTINO</span>';
+  }
+  return '<span class="badge tipo-promo" title="Prezzo promozionale verificato in contanti">PROMO</span>';
+}
+
 function cardHtml(o, c) {
+  const tipo = tipoOfferta(o);
   const titolo = escapeHtml(o.marca) + ' ' + escapeHtml(o.modello);
   const sub = [o.allestimento_motore, o.alimentazione].filter(Boolean).map(escapeHtml).join(' · ');
   let h = '<article class="card">';
-  h += '<div class="badges">' + badgesStorico(o) + '</div>';
+  h += '<div class="badges">' + badgeTipo(tipo) + badgesStorico(o) + '</div>';
   h += '<h3>' + titolo + '</h3>';
   h += '<div class="sub">' + sub + '</div>';
+  if (tipo === 'listino') {
+    h += '<div class="sub">Prezzo di listino senza promozione</div>';
+  }
   h += '<div><span class="price-main">' + eur(c.scelto.prezzo) + ' <span>in contanti</span></span>' +
        (c.listino && c.listino > c.scelto.prezzo ? ' <span class="price-list">' + eur(c.listino) + '</span>' : '') + '</div>';
-  h += '<div class="kv"><span>Prezzo promo (' + (c.scelto.tipo === 'con' ? 'con rottamazione' : 'senza rottamazione') + ')</span><b>' + eur(c.scelto.prezzo) + '</b></div>';
+  const etichettaPrezzo = tipo === 'listino'
+    ? 'Prezzo di listino ufficiale'
+    : 'Prezzo promo (' + (c.scelto.tipo === 'con' ? 'con rottamazione' : 'senza rottamazione') + ')';
+  h += '<div class="kv"><span>' + etichettaPrezzo + '</span><b>' + eur(c.scelto.prezzo) + '</b></div>';
   if (c.senza !== null) h += '<div class="kv"><span>Senza rottamazione</span><b>' + eur(c.senza) + '</b></div>';
   if (c.con !== null) h += '<div class="kv"><span>Con rottamazione</span><b>' + eur(c.con) + '</b></div>';
   h += '<div class="kv tot"><span>Costo Netto Reale</span><b>' + eur(c.netto) + '</b></div>';
@@ -612,6 +666,7 @@ function renderOfferte() {
   const lista = tutti.map(function (o) { return { o: o, c: calcola(o) }; }).filter(function (r) {
     const o = r.o;
     if (filtri.alim !== 'Tutte' && o.alimentazione !== filtri.alim) return false;
+    if (filtri.tipo !== 'tutte' && tipoOfferta(o) !== filtri.tipo) return false;
     if (filtri.marca && String(o.marca || '') !== filtri.marca) return false;
     if (r.c.scelto.prezzo > filtri.budget) return false;
     if (filtri.noRott && o.rottamazione_obbligatoria) return false;
@@ -637,7 +692,9 @@ function renderOfferte() {
 
   const contatore = $('#fContatore');
   if (contatore) {
-    contatore.textContent = 'Mostrate ' + lista.length + ' offerte su ' + tutti.length + ' disponibili.' +
+    const mostratePromo = lista.filter(function (r) { return tipoOfferta(r.o) === 'promozione'; }).length;
+    contatore.textContent = 'Mostrate ' + lista.length + ' auto su ' + tutti.length + ' disponibili (' +
+      mostratePromo + ' promo + ' + (lista.length - mostratePromo) + ' listino).' +
       (params.calcOn ? ' Bonifico Reale attivo (IPT, vernice, gestione rottamazione).' : '');
   }
   if (vuoto) {
