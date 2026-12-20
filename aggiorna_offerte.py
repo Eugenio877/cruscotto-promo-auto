@@ -843,6 +843,7 @@ MARCA_CANONICA = {
     "bmw": "BMW",
     "faw": "FAW",
     "fawcar": "FAW",
+    "omoda": "Omoda",
 }
 
 

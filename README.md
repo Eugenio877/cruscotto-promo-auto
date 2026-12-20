@@ -27,8 +27,9 @@ Obiettivi: **zero false offerte, zero EV/plug-in, zero chiamate API quando si ap
 ## 1. Come funziona (catena di filtri)
 
 ```
-Tavily (16 query: 12 promozioni + 4 listini, solo ultimo mese)
-        ↓  documenti unici, estratti puliti max 4.500 caratteri
+Tavily (22 query: 15 promozioni con time_range=month + 7 listini con time_range=year)
+        ↓  fonti uniche; articoli > 4.500 caratteri dei portali riepilogativi spezzati
+        ↓  in chunk da 5.000 (sovrapposizione 300, max 5 chunk = 25.000 caratteri)
 DeepSeek (JSON mode, temperatura 0.0, batch da 4 documenti)
         ↓  prompt severissimo: solo auto nuove, solo prezzi in contanti espliciti
 Doppio filtro in Python (anti-bufala)
