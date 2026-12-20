@@ -38,7 +38,7 @@
     {
       "data": "2026-12-20",
       "prezzo": 12900.0,
-      "listino": 15950.0
+      "listino": null
     }
   ],
   "seat|arona|benzina": [
@@ -121,7 +121,7 @@
   "peugeot|208|benzina": [
     {
       "data": "2026-12-20",
-      "prezzo": 14950.0,
+      "prezzo": 16300.0,
       "listino": 22850.0
     }
   ],
@@ -130,6 +130,13 @@
       "data": "2026-12-20",
       "prezzo": 18900.0,
       "listino": 22250.0
+    }
+  ],
+  "fiat|grande panda|mild hybrid": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 15900.0,
+      "listino": null
     }
   ]
 }
