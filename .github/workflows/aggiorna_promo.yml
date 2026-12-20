@@ -1,0 +1,83 @@
+name: Aggiorna Promo Auto
+
+# Ogni domenica alle 08:00 ora italiana.
+# Cron GitHub Actions è sempre in UTC:
+#   - 06:00 UTC = 08:00 CET (ora solare, fine ottobre -> fine marzo)
+#   - 07:00 UTC = 08:00 CEST (ora legale, fine marzo -> fine ottobre)
+# Entrambi i cron sono attivi: lo step di "gate" esegue il job solo
+# quando l'ora italiana reale è 08.
+on:
+  schedule:
+    - cron: '0 6 * * 0'
+    - cron: '0 7 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: aggiorna-promo-auto
+  cancel-in-progress: false
+
+jobs:
+  aggiorna:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Gate ora italiana (esegui solo alle 08:00 Europe/Rome)
+        id: gate
+        shell: bash
+        run: |
+          set -euo pipefail
+          ORA=$(TZ=Europe/Rome date +%H)
+          echo "Ora italiana rilevata: ${ORA}"
+          if [ "${{ github.event_name }}" = "schedule" ] && [ "$ORA" != "08" ]; then
+            echo "Fuori finestra oraria (atteso 08, trovato ${ORA}): salto il job."
+            echo "should_run=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Esecuzione autorizzata (${ORA})."
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Checkout repository
+        if: steps.gate.outputs.should_run == 'true'
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.12
+        if: steps.gate.outputs.should_run == 'true'
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+
+      - name: Installa dipendenze
+        if: steps.gate.outputs.should_run == 'true'
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Aggiorna offerte e invia email
+        if: steps.gate.outputs.should_run == 'true'
+        env:
+          DEEPSEEK_API_KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+          DEEPSEEK_MODEL: ${{ vars.DEEPSEEK_MODEL }}
+          TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          EMAIL_DESTINATARIO: ${{ secrets.EMAIL_DESTINATARIO }}
+          DASHBOARD_URL: ${{ secrets.DASHBOARD_URL }}
+        run: python aggiorna_offerte.py
+
+      - name: Commit e push dei JSON aggiornati
+        if: steps.gate.outputs.should_run == 'true'
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/offerte.json docs/storico.json
+          if git diff --cached --quiet; then
+            echo "Nessuna modifica ai JSON: niente da committare."
+            exit 0
+          fi
+          git commit -m "chore: aggiornamento settimanale offerte auto ($(TZ=Europe/Rome date '+%d/%m/%Y'))"
+          git pull --rebase --autostash origin "${GITHUB_REF_NAME}" || true
+          git push

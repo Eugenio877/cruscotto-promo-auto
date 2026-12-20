@@ -1,0 +1,14 @@
+# Segreti: mai su disco remoto
+.env
+.env.*
+!.env.example
+
+# Artefatti locali
+preview_email.html
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.DS_Store
+.idea/
+.vscode/

@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cruscotto Anti-Spennamento Auto — offerte auto nuove in contanti ≤ 30.000 €</title>
+<meta name="description" content="Dashboard statica con le vere promozioni di auto nuove in contanti in Italia, senza finanziamento, fino a 30.000 €, esclusi BEV e plug-in hybrid.">
+<style>
+:root{
+  --green:#065f46; --teal:#0e7490; --ink:#0f172a; --muted:#64748b;
+  --line:#e2e8f0; --bg:#f1f5f9; --card:#ffffff;
+  --amber:#b45309; --amber-bg:#fef3c7; --red:#b91c1c; --red-bg:#fee2e2;
+  --blue:#1d4ed8; --blue-bg:#dbeafe; --radius:14px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45;
+  -webkit-font-smoothing:antialiased;
+}
+.wrap{max-width:1200px;margin:0 auto;padding:0 16px}
+h1,h2,h3,h4{margin:0;line-height:1.25}
+
+/* ---------- Header ---------- */
+header.topbar{background:linear-gradient(135deg,#065f46 0%,#0e7490 100%);color:#fff;padding:20px 0 18px;box-shadow:0 2px 12px rgba(2,6,23,.16)}
+header.topbar h1{font-size:21px;font-weight:800;letter-spacing:-.3px}
+header.topbar .sub{margin:6px 0 12px;font-size:13px;opacity:.92;max-width:760px}
+.stats{display:flex;flex-wrap:wrap;gap:8px}
+.stat{background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);border-radius:999px;padding:5px 12px;font-size:12.5px}
+.stat b{font-weight:800}
+.radar{margin-top:12px;border-radius:12px;padding:10px 14px;font-size:13px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.28);line-height:1.45}
+.radar b{display:block;font-size:13.5px;margin-bottom:2px}
+.radar.green{background:#14532d;border-color:#22c55e}
+.radar.amber{background:#78350f;border-color:#f59e0b}
+.radar.red{background:#7f1d1d;border-color:#ef4444}
+.radar.grey{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.28)}
+
+/* ---------- Tabs ---------- */
+nav.tabs{display:flex;gap:8px;padding:14px 16px 0;overflow-x:auto;max-width:1200px;margin:0 auto;scrollbar-width:thin}
+nav.tabs button{
+  appearance:none;border:1px solid var(--line);background:#fff;color:var(--ink);
+  padding:10px 16px;border-radius:12px 12px 0 0;font-size:13.5px;font-weight:700;
+  cursor:pointer;white-space:nowrap;border-bottom:none;transition:background .15s,color .15s;
+}
+nav.tabs button:hover{background:#ecfdf5}
+nav.tabs button.active{background:var(--green);color:#fff;border-color:var(--green)}
+main{padding:0 0 40px}
+.tabpanel{display:none;animation:fade .18s ease-in}
+.tabpanel.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+
+/* ---------- Blocchi generici ---------- */
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin:16px 0;box-shadow:0 1px 2px rgba(15,23,42,.05)}
+.panel h2{font-size:16px;margin-bottom:4px}
+.panel .hint{font-size:12.5px;color:var(--muted);margin:0 0 12px}
+.grid{display:grid;gap:12px}
+.grid.cols-2{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.grid.cols-3{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+label.fld{display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:700;color:#334155}
+label.fld small{font-weight:500;color:var(--muted);font-size:11.5px}
+input[type="number"],input[type="text"],select{
+  width:100%;padding:9px 11px;border:1px solid #cbd5e1;border-radius:10px;font-size:14px;
+  background:#fff;color:var(--ink);font-family:inherit;
+}
+input[type="number"]:focus,input[type="text"]:focus,select:focus{outline:2px solid #10b981;outline-offset:1px}
+input[type="range"]{width:100%;accent-color:#065f46}
+.switch{display:flex;align-items:center;gap:10px;font-size:13.5px;font-weight:600;color:#334155;cursor:pointer}
+.switch input{width:18px;height:18px;accent-color:#065f46;cursor:pointer}
+.btn{appearance:none;border:none;border-radius:10px;padding:11px 18px;font-size:14px;font-weight:700;cursor:pointer;background:var(--green);color:#fff}
+.btn:hover{filter:brightness(1.07)}
+.btn.ghost{background:#fff;color:var(--green);border:1px solid #a7f3d0}
+.btn.small{padding:7px 12px;font-size:12.5px;border-radius:9px}
+.chips{display:flex;flex-wrap:wrap;gap:7px}
+.chip{appearance:none;border:1px solid #cbd5e1;background:#fff;color:#334155;border-radius:999px;padding:7px 13px;font-size:12.5px;font-weight:700;cursor:pointer}
+.chip.active{background:var(--teal);border-color:var(--teal);color:#fff}
+/* ---------- Card offerte ---------- */
+#offerteGrid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));margin-top:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:15px;display:flex;flex-direction:column;gap:9px;box-shadow:0 1px 2px rgba(15,23,42,.05)}
+.card h3{font-size:16.5px}
+.card .sub{font-size:12.5px;color:var(--muted)}
+.card .badges{display:flex;flex-wrap:wrap;gap:5px}
+.badge{display:inline-block;border-radius:999px;padding:3px 9px;font-size:11px;font-weight:800}
+.badge.new{background:var(--teal);color:#fff}
+.badge.down{background:#15803d;color:#fff}
+.badge.min{background:#a16207;color:#fff}
+.badge.up{background:var(--red);color:#fff}
+.badge.plain{background:#f1f5f9;color:#475569;border:1px solid #e2e8f0}
+.badge.warn{background:var(--amber-bg);color:#78350f;border:1px solid #fcd34d}
+.badge.ok{background:#dcfce7;color:#14532d;border:1px solid #86efac}
+.price-main{font-size:26px;font-weight:800;color:var(--green);letter-spacing:-.5px}
+.price-main span{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:0}
+.price-list{font-size:12.5px;color:var(--muted);text-decoration:line-through}
+.kv{display:flex;justify-content:space-between;gap:10px;font-size:13px;border-top:1px dashed var(--line);padding-top:7px}
+.kv b{white-space:nowrap}
+.kv.tot{border-top:2px solid var(--line);font-weight:800}
+.alert-vincoli{background:var(--amber-bg);border-left:4px solid #f59e0b;color:#78350f;padding:8px 10px;border-radius:8px;font-size:12.5px}
+.citazione{margin:0;padding:8px 10px;background:#f8fafc;border-left:3px solid #94a3b8;border-radius:8px;font-size:12px;color:#475569;font-style:italic}
+.card .foot{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:12.5px;margin-top:auto;padding-top:6px}
+.card .foot a{color:var(--blue);font-weight:700;text-decoration:none}
+.card .foot a:hover{text-decoration:underline}
+.card .flags{display:flex;flex-wrap:wrap;gap:6px;font-size:11.5px;color:#475569}
+.card .flags span{background:#f1f5f9;border:1px solid #e2e8f0;border-radius:8px;padding:3px 8px}
+.empty{padding:26px 16px;text-align:center;color:var(--muted);background:#fff;border:1px dashed #cbd5e1;border-radius:var(--radius);font-size:14px}
+
+/* ---------- Banner errore fetch ---------- */
+.banner-error{background:var(--red-bg);border:1px solid #fca5a5;color:#7f1d1d;border-radius:var(--radius);padding:14px 16px;margin:16px 0;font-size:13.5px}
+.banner-error code{background:#fff;border:1px solid #fca5a5;border-radius:6px;padding:2px 6px;font-size:12.5px;display:inline-block;margin-top:4px}
+
+/* ---------- Preventivi ---------- */
+.prev-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));margin-top:12px}
+.prev-col{background:#fff;border:1px solid var(--line);border-radius:var(--radius);padding:14px;display:flex;flex-direction:column;gap:9px}
+.prev-col.winner{border:2px solid #16a34a;box-shadow:0 0 0 3px #dcfce7}
+.prev-col .titles{font-size:13.5px;font-weight:800;display:flex;justify-content:space-between;align-items:center;gap:8px}
+.prev-row{display:flex;justify-content:space-between;font-size:12.5px;padding:4px 0;border-bottom:1px dashed var(--line);gap:8px}
+.prev-row.contestabile{color:var(--red);font-weight:700}
+.prev-row.contestabile .lbl::before{content:"⚠ ";color:var(--red)}
+.prev-total{margin-top:6px;padding-top:8px;border-top:2px solid var(--line);font-size:15px;font-weight:800;display:flex;justify-content:space-between}
+.checklist{display:flex;flex-direction:column;gap:6px}
+.checklist label{display:flex;gap:10px;align-items:flex-start;font-size:13.5px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 11px;cursor:pointer}
+.checklist input{width:17px;height:17px;margin-top:2px;accent-color:#065f46;cursor:pointer}
+.checklist input:checked + span{text-decoration:line-through;color:var(--muted)}
+
+/* ---------- Simulatore ---------- */
+.sim-out{background:#f8fafc;border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-top:12px}
+.sim-row{display:flex;justify-content:space-between;font-size:13.5px;padding:5px 0;border-bottom:1px dashed var(--line);gap:10px}
+.sim-row.tot{border-bottom:none;border-top:2px solid var(--line);font-weight:800;font-size:15px;padding-top:9px;margin-top:4px}
+.verdetto{margin-top:12px;border-radius:12px;padding:13px 15px;font-size:14px;font-weight:700;line-height:1.5}
+.verdetto.ok{background:#dcfce7;border:1px solid #86efac;color:#14532d}
+.verdetto.bad{background:var(--red-bg);border:1px solid #fca5a5;color:#7f1d1d}
+.verdetto.neutral{background:#e2e8f0;color:#334155}
+.note-list{margin:8px 0 0;padding-left:20px;font-size:12.5px;color:#475569}
+.note-list li{margin-bottom:4px}
+footer.site{color:var(--muted);font-size:12px;text-align:center;padding:18px 16px 28px}
+@media (max-width:640px){
+  header.topbar h1{font-size:18px}
+  .price-main{font-size:23px}
+  .panel{padding:13px}
+}
+
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap">
+    <h1>🛡️ Cruscotto Anti-Spennamento Auto</h1>
+    <p class="sub">Auto <b>nuove</b>, pagate <b>in contanti</b>, senza obbligo di finanziamento, fino a <b>30.000 €</b>. Esclusi 100% elettriche e plug-in hybrid. Ogni offerta ha citazione e URL della fonte.</p>
+    <div class="stats">
+      <span class="stat">Aggiornato: <b id="statAgg">—</b></span>
+      <span class="stat">Offerte: <b id="statTot">0</b></span>
+      <span class="stat">Novità: <b id="statNuove">0</b></span>
+      <span class="stat">Ribassi: <b id="statRibassi">0</b></span>
+      <span class="stat">Fonti analizzate: <b id="statFonti">0</b></span>
+    </div>
+    <div id="radar" class="radar grey"><b>Radar Timing Trattativa</b><span>Calcolo in corso…</span></div>
+  </div>
+</header>
+
+<nav class="tabs" role="tablist" aria-label="Sezioni della dashboard">
+  <button type="button" class="tab active" data-tab="offerte" role="tab" aria-selected="true">1 · Offerte &amp; Filtri</button>
+  <button type="button" class="tab" data-tab="preventivi" role="tab" aria-selected="false">2 · Smaschera Preventivi</button>
+  <button type="button" class="tab" data-tab="simulatore" role="tab" aria-selected="false">3 · Contanti vs. Finanziamento</button>
+</nav>
+
+<main class="wrap">
+  <div id="bannerErrore"></div>
+
+  <section id="tab-offerte" class="tabpanel active" role="tabpanel">
+    <div class="panel">
+      <h2>Parametri personali</h2>
+      <p class="hint">Restano solo nel tuo browser (localStorage). Nessuna chiamata API: i dati arrivano dal file statico <code>offerte.json</code>.</p>
+      <div class="grid cols-3">
+        <label class="fld">Valore stimato del mio usato (venduto da privato, €)
+          <input type="number" id="pUsato" min="0" step="100" value="0" inputmode="numeric">
+          <small>Serve a capire se conviene rottamare o vendere privatamente.</small>
+        </label>
+        <label class="fld">Km percorsi all'anno
+          <input type="number" id="pKm" min="1000" step="1000" value="12000" inputmode="numeric">
+          <small>Usati per stimare la spesa carburante annua.</small>
+        </label>
+        <div class="fld">
+          <label class="switch"><input type="checkbox" id="pCalcOn"> Calcolatore Bonifico Reale</label>
+          <small style="color:#64748b;font-size:11.5px">Aggiunge al prezzo promo IPT, vernice e gestione rottamazione: è l'assegno vero da staccare.</small>
+        </div>
+      </div>
+      <div id="bonificoBox" class="grid cols-3" style="margin-top:12px;display:none">
+        <label class="fld">IPT (imposta di trascrizione, €) <input type="number" id="pIpt" min="0" step="10" value="400"></label>
+        <label class="fld">Vernice / optional (€) <input type="number" id="pVernice" min="0" step="50" value="700"></label>
+        <label class="fld">Gestione rottamazione (€) <input type="number" id="pRott" min="0" step="10" value="300"></label>
+      </div>
+      <label class="switch" style="margin-top:10px"><input type="checkbox" id="pVerniceOn"> Includi vernice/optional nel Bonifico Reale (default 700 €)</label>
+    </div>
+
+    <div class="panel">
+      <h2>Filtri istantanei</h2>
+      <div class="grid cols-2">
+        <label class="fld">Cerca (marca, modello, motore)
+          <input type="text" id="fCerca" placeholder="es. Panda, Yaris, GPL…">
+        </label>
+        <label class="fld">Marca
+          <select id="fMarca"><option value="">Tutte le marche</option></select>
+        </label>
+        <label class="fld">Budget massimo: <b id="fBudgetVal">30.000 €</b>
+          <input type="range" id="fBudget" min="9000" max="30000" step="500" value="30000">
+        </label>
+        <label class="fld">Ordina per
+          <select id="fOrdina">
+            <option value="costo">Costo reale più basso</option>
+            <option value="prezzo">Prezzo promo più basso</option>
+            <option value="sconto">Sconto maggiore</option>
+            <option value="marca">Marca (A-Z)</option>
+          </select>
+        </label>
+      </div>
+      <div style="margin-top:14px">
+        <div class="hint" style="margin-bottom:6px">Alimentazione</div>
+        <div class="chips" id="chipsAlim"></div>
+      </div>
+      <div style="margin-top:14px;display:flex;flex-wrap:wrap;gap:16px">
+        <label class="switch"><input type="checkbox" id="fNoRott"> Solo senza rottamazione obbligatoria</label>
+        <label class="switch"><input type="checkbox" id="fSoloNovita"> Solo novità o ribassi</label>
+      </div>
+      <div style="margin-top:12px;font-size:13px;color:#475569" id="fContatore"></div>
+    </div>
+
+    <div id="offerteGrid"></div>
+    <div id="offerteVuote" class="empty" style="display:none">Nessuna offerta con questi filtri.</div>
+  </section>
+  <section id="tab-preventivi" class="tabpanel" role="tabpanel">
+    <div class="panel">
+      <h2>Smaschera Preventivi</h2>
+      <p class="hint">Inserisci fino a 3 preventivi reali: le voci contestabili (messa su strada, kit sicurezza/IdentiCar, polizze accessorie) sono evidenziate in rosso. Tutto resta nel tuo browser.</p>
+      <div class="prev-grid" id="prevGrid"></div>
+      <div style="margin-top:14px;display:flex;gap:10px;flex-wrap:wrap">
+        <button type="button" class="btn small ghost" id="prevReset">Azzera i preventivi</button>
+      </div>
+      <div id="prevVincitore" style="margin-top:14px"></div>
+    </div>
+    <div class="panel">
+      <h2>Checklist Salone (da portare in concessionaria)</h2>
+      <p class="hint">Spunta le voci mentre le verifichi: lo stato resta salvato.</p>
+      <div class="checklist" id="checklist"></div>
+    </div>
+  </section>
+
+  <section id="tab-simulatore" class="tabpanel" role="tabpanel">
+    <div class="panel">
+      <h2>Simulatore «Contanti vs. Finanziamento + Estinzione»</h2>
+      <p class="hint">Art. 125-sexies TUB: puoi estinguere anticipatamente il finanziamento. Penale massima 1% del debito residuo, azzerata se il debito residuo è ≤ 10.000 €.</p>
+      <div class="grid cols-3">
+        <label class="fld">Prezzo in contanti (€) <input type="number" id="sContanti" value="18000" step="100" inputmode="numeric"></label>
+        <label class="fld">Prezzo finanziato (€) <input type="number" id="sFinanziato" value="18000" step="100" inputmode="numeric"></label>
+        <label class="fld">Anticipo (€) <input type="number" id="sAnticipo" value="0" step="100" inputmode="numeric"></label>
+        <label class="fld">Istruttoria pratica (€) <input type="number" id="sIstruttoria" value="395" step="5" inputmode="numeric"></label>
+        <label class="fld">Incasso 1ª rata + bollo (€) <input type="number" id="sIncasso" value="20" step="1" inputmode="numeric"></label>
+        <label class="fld">TAN (%) <input type="number" id="sTan" value="8.9" step="0.1" inputmode="decimal"></label>
+        <label class="fld">Numero rate (mesi) <input type="number" id="sRate" value="36" step="1" min="6" max="120" inputmode="numeric"></label>
+        <label class="fld">Polizze accessorie (€) <input type="number" id="sPolizze" value="0" step="10" inputmode="numeric"></label>
+      </div>
+      <label class="switch" style="margin-top:12px"><input type="checkbox" id="sDisdetta"> Polizze disdettabili via PEC entro 14-60 giorni (recupero l'importo)</label>
+      <div class="sim-out" id="simOut"></div>
+      <ul class="note-list">
+        <li><b>Clausola penale:</b> verifica che sia scritta e non superi l'1% del debito residuo (0% se ≤ 10.000 €).</li>
+        <li><b>Interessi e commissioni di estinzione:</b> non sono dovuti per il periodo successivo all'estinzione.</li>
+        <li><b>Polizze abbinate:</b> controlla durata, facoltà di disdetta e finestra PEC (14-60 giorni dalla firma).</li>
+        <li><b>Importo finanziato:</b> deve coincidere con il prezzo del veicolo: nessun «pacchetto servizi» gonfiato a rate.</li>
+        <li><b>Maxirata finale:</b> se presente, calcola anche quella nel costo totale.</li>
+        <li><b>Estinzione:</b> chiedi per iscritto il conteggio di estinzione dopo la prima rata e conserva la ricevuta.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+<footer class="site">
+  Cruscotto Anti-Spennamento Auto · dati da fonti pubbliche italiane, aggiornamento settimanale automatico ·
+  verifica sempre prezzi e condizioni in concessionaria.
+</footer>
+<script>
+'use strict';
+/* ============================================================
+   Cruscotto Anti-Spennamento Auto — JS puro, zero dipendenze.
+   Una sola fetch locale (./offerte.json) al caricamento pagina.
+   ============================================================ */
+const KEY = 'cpa.';
+const $ = (sel, root) => (root || document).querySelector(sel);
+const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
+
+function escapeHtml(v) {
+  return String(v === null || v === undefined ? '' : v)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+function toNum(v) {
+  if (v === null || v === undefined || v === '') return null;
+  if (typeof v === 'number') return isNaN(v) ? null : v;
+  let s = String(v).trim().replace(/\s|\u00a0/g, '');
+  if (s.indexOf(',') !== -1 && s.indexOf('.') !== -1) s = s.replace(/\./g, '').replace(',', '.');
+  else if (s.indexOf(',') !== -1) s = s.replace(',', '.');
+  else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+  const n = parseFloat(s);
+  return isNaN(n) ? null : n;
+}
+function num0(v) { const n = toNum(v); return n === null ? 0 : n; }
+function eur(v) { const n = toNum(v); return n === null ? '—' : Math.round(n).toLocaleString('it-IT') + ' €'; }
+function eurSegno(v) {
+  const n = toNum(v);
+  return n === null ? '—' : (n > 0 ? '+' : '−') + Math.abs(Math.round(n)).toLocaleString('it-IT') + ' €';
+}
+
+const store = {
+  get(k, def) { try { const v = localStorage.getItem(KEY + k); return v === null ? def : JSON.parse(v); } catch (e) { return def; } },
+  set(k, v) { try { localStorage.setItem(KEY + k, JSON.stringify(v)); } catch (e) { /* storage pieno o bloccato */ } }
+};
+
+/* Prezzi carburante indicativi (€/litro o €/kg) e spesa fissa annua stimata */
+const PREZZO_CARBURANTE = { 'Benzina': 1.80, 'Mild Hybrid': 1.80, 'Full Hybrid': 1.80, 'GPL': 0.73, 'Diesel': 1.72, 'Metano': 1.40 };
+const SPESA_FISSA_ANNUA = 1000; /* assicurazione + bollo + manutenzione, stima prudenziale */
+const ALIMENTAZIONI = ['Tutte', 'Benzina', 'Mild Hybrid', 'Full Hybrid', 'GPL', 'Diesel', 'Metano'];
+
+let DATI = { offerte: [] };
+
+const params = {
+  usato: store.get('pUsato', 0),
+  km: store.get('pKm', 12000),
+  calcOn: store.get('pCalcOn', false),
+  ipt: store.get('pIpt', 400),
+  vernice: store.get('pVernice', 700),
+  rott: store.get('pRott', 300),
+  verniceOn: store.get('pVerniceOn', false)
+};
+
+const filtri = { cerca: '', marca: '', alim: 'Tutte', budget: 30000, noRott: false, soloNovita: false, ordina: 'costo' };
+
+/* ------------------------------------------------------------
+   Radar Timing Trattativa
+   ------------------------------------------------------------ */
+function aggiornaRadar() {
+  const box = $('#radar');
+  if (!box) return;
+  const oggi = new Date();
+  const anno = oggi.getFullYear();
+  const mese = oggi.getMonth() + 1;
+  const giorno = oggi.getDate();
+  const giorniMese = new Date(anno, mese, 0).getDate();
+  const rimanentiMese = giorniMese - giorno;
+  const fineTrimestre = new Date(anno, Math.floor((mese - 1) / 3) * 3 + 3, 0);
+  const rimanentiTrimestre = Math.round((fineTrimestre - new Date(anno, mese - 1, giorno)) / 86400000);
+  const mesiTrimestre = [3, 6, 9, 12];
+
+  let classe = 'grey', titolo = '', testo = '';
+  if (mesiTrimestre.includes(mese) && rimanentiTrimestre <= 15) {
+    classe = 'green';
+    titolo = '🎯 Finestra d\'oro: ultimi 15 giorni del trimestre';
+    testo = 'Chiusura obiettivi trimestrali: i concessionari hanno più margine. Porta 3 preventivi, chiedi lo sconto in contanti e non firmare al primo giro.';
+  } else if (rimanentiMese <= 9) {
+    classe = 'green';
+    titolo = '✅ Ultimi 10 giorni del mese: momento buono per trattare';
+    testo = 'Le concessionarie devono chiudere il mese: chiedi il prezzo «chiavi in mano» in contanti, senza finanziamento, e metti per iscritto la data di consegna.';
+  } else if (giorno <= 10) {
+    classe = 'red';
+    titolo = '⛔ Inizio mese: non firmare adesso';
+    testo = 'Gli obiettivi sono appena ripartiti e gli sconti sono più rigidi. Usa questi giorni per raccogliere preventivi e confrontarli nella scheda 2.';
+  } else {
+    classe = 'amber';
+    titolo = '⏳ Metà mese: prepara la trattativa';
+    testo = 'Prezzi nella norma. Fai fare preventivi scritti con IPT, messa su strada e kit ben separati: serviranno per trattare negli ultimi giorni.';
+  }
+
+  box.className = 'radar ' + classe;
+  box.innerHTML = '<b>' + escapeHtml(titolo) + '</b><span>' + escapeHtml(testo) +
+    ' <em>(' + escapeHtml(oggi.toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })) + ')</em></span>';
+}
+
+/* ------------------------------------------------------------
+   Schede
+   ------------------------------------------------------------ */
+function attivaTab(nome) {
+  $$('.tab').forEach(function (b) {
+    const on = b.dataset.tab === nome;
+    b.classList.toggle('active', on);
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+  });
+  $$('.tabpanel').forEach(function (p) { p.classList.toggle('active', p.id === 'tab-' + nome); });
+  store.set('tab', nome);
+}
+$$('.tab').forEach(function (b) { b.addEventListener('click', function () { attivaTab(b.dataset.tab); }); });
+
+/* ------------------------------------------------------------
+   Caricamento dati (una sola fetch, nessuna API)
+   ------------------------------------------------------------ */
+function aggiornaHeader() {
+  $('#statTot').textContent = DATI.offerte.length;
+  $('#statNuove').textContent = DATI.nuove_offerte ? DATI.nuove_offerte : 0;
+  $('#statRibassi').textContent = DATI.ribassi ? DATI.ribassi : 0;
+  $('#statFonti').textContent = DATI.fonti_analizzate ? DATI.fonti_analizzate : 0;
+  const quando = DATI.data_italiana || (DATI.aggiornato_il ? String(DATI.aggiornato_il).slice(0, 10) : '');
+  $('#statAgg').textContent = quando || 'in attesa del primo aggiornamento';
+}
+
+async function caricaDati() {
+  try {
+    const risposta = await fetch('./offerte.json', { cache: 'no-store' });
+    if (!risposta.ok) throw new Error('HTTP ' + risposta.status);
+    const dati = await risposta.json();
+    DATI = dati && typeof dati === 'object' ? dati : { offerte: [] };
+    if (!Array.isArray(DATI.offerte)) DATI.offerte = [];
+    aggiornaHeader();
+    popolaFiltri();
+    renderOfferte();
+  } catch (errore) {
+    const box = $('#bannerErrore');
+    if (box) {
+      box.innerHTML =
+        '<div class="banner-error"><b>Non riesco a leggere <code>offerte.json</code>.</b> ' +
+        'Se hai aperto la dashboard con doppio clic (file://), il browser blocca la lettura dei file locali. ' +
+        'Avvia un server locale nella cartella del progetto e apri l\'indirizzo indicato:' +
+        '<br><code>python -m http.server 8000 --directory docs</code>' +
+        '<br>Poi vai su <b>http://localhost:8000/</b> — in alternativa pubblica la cartella <code>docs</code> su GitHub Pages.' +
+        '<br><small>Dettaglio tecnico: ' + escapeHtml(errore && errore.message ? errore.message : errore) + '</small></div>';
+    }
+  }
+}
+
+/* ------------------------------------------------------------
+   Filtri, parametri e listener
+   ------------------------------------------------------------ */
+function popolaFiltri() {
+  const marche = Array.from(new Set(DATI.offerte.map(function (o) { return String(o.marca || '').trim(); }).filter(Boolean)))
+    .sort(function (a, b) { return a.localeCompare(b, 'it'); });
+  const sel = $('#fMarca');
+  sel.innerHTML = '<option value="">Tutte le marche</option>' +
+    marche.map(function (m) { return '<option value="' + escapeHtml(m) + '">' + escapeHtml(m) + '</option>'; }).join('');
+  sel.value = filtri.marca;
+
+  const chips = $('#chipsAlim');
+  chips.innerHTML = ALIMENTAZIONI.map(function (a) {
+    const conta = a === 'Tutte'
+      ? DATI.offerte.length
+      : DATI.offerte.filter(function (o) { return o.alimentazione === a; }).length;
+    return '<button type="button" class="chip' + (filtri.alim === a ? ' active' : '') + '" data-alim="' + escapeHtml(a) + '">' +
+      escapeHtml(a) + ' <span style="opacity:.65">' + conta + '</span></button>';
+  }).join('');
+  $$('#chipsAlim .chip').forEach(function (c) {
+    c.addEventListener('click', function () { filtri.alim = c.dataset.alim; popolaFiltri(); renderOfferte(); });
+  });
+}
+
+function aggiornaParamsUI() {
+  $('#pUsato').value = params.usato;
+  $('#pKm').value = params.km;
+  $('#pCalcOn').checked = !!params.calcOn;
+  $('#pIpt').value = params.ipt;
+  $('#pVernice').value = params.vernice;
+  $('#pRott').value = params.rott;
+  $('#pVerniceOn').checked = !!params.verniceOn;
+  $('#bonificoBox').style.display = params.calcOn ? 'grid' : 'none';
+}
+
+function bindEventi() {
+  $('#pUsato').addEventListener('input', function (e) { params.usato = num0(e.target.value); store.set('pUsato', params.usato); renderOfferte(); });
+  $('#pKm').addEventListener('input', function (e) { params.km = num0(e.target.value); store.set('pKm', params.km); renderOfferte(); });
+  $('#pCalcOn').addEventListener('change', function (e) {
+    params.calcOn = e.target.checked; store.set('pCalcOn', params.calcOn);
+    $('#bonificoBox').style.display = params.calcOn ? 'grid' : 'none';
+    renderOfferte();
+  });
+  $('#pIpt').addEventListener('input', function (e) { params.ipt = num0(e.target.value); store.set('pIpt', params.ipt); renderOfferte(); });
+  $('#pVernice').addEventListener('input', function (e) { params.vernice = num0(e.target.value); store.set('pVernice', params.vernice); renderOfferte(); });
+  $('#pRott').addEventListener('input', function (e) { params.rott = num0(e.target.value); store.set('pRott', params.rott); renderOfferte(); });
+  $('#pVerniceOn').addEventListener('change', function (e) { params.verniceOn = e.target.checked; store.set('pVerniceOn', params.verniceOn); renderOfferte(); });
+
+  $('#fCerca').addEventListener('input', function (e) { filtri.cerca = e.target.value.toLowerCase(); renderOfferte(); });
+  $('#fMarca').addEventListener('change', function (e) { filtri.marca = e.target.value; renderOfferte(); });
+  $('#fBudget').addEventListener('input', function (e) {
+    filtri.budget = num0(e.target.value);
+    $('#fBudgetVal').textContent = eur(filtri.budget);
+    renderOfferte();
+  });
+  $('#fOrdina').addEventListener('change', function (e) { filtri.ordina = e.target.value; renderOfferte(); });
+  $('#fNoRott').addEventListener('change', function (e) { filtri.noRott = e.target.checked; renderOfferte(); });
+  $('#fSoloNovita').addEventListener('change', function (e) { filtri.soloNovita = e.target.checked; renderOfferte(); });
+}
+
+/* ------------------------------------------------------------
+   Calcolo costi reali di una offerta
+   ------------------------------------------------------------ */
+function calcola(o) {
+  const senza = toNum(o.prezzo_contanti_senza_rottamazione);
+  const con = toNum(o.prezzo_contanti_con_rottamazione);
+  const listino = toNum(o.prezzo_listino);
+  const usato = Math.max(0, num0(params.usato));
+
+  const scenari = [];
+  if (senza !== null) scenari.push({ tipo: 'senza', prezzo: senza, netto: senza - usato });
+  if (con !== null) scenari.push({ tipo: 'con', prezzo: con, netto: con });
+  if (!scenari.length) {
+    const p = toNum(o.prezzo_migliore) || 0;
+    scenari.push({ tipo: 'senza', prezzo: p, netto: p });
+  }
+  scenari.sort(function (a, b) { return a.netto - b.netto; });
+  const scelto = scenari[0];
+
+  let badge = '', badgeCls = 'plain';
+  if (senza !== null && con !== null) {
+    if (usato <= 0) {
+      badge = scelto.tipo === 'con' ? 'Serve rottamazione: indica il valore del tuo usato' : 'Prezzo senza rottamazione';
+      badgeCls = scelto.tipo === 'con' ? 'warn' : 'ok';
+    } else if (scelto.tipo === 'con') {
+      badge = 'Conviene rottamare';
+      badgeCls = 'ok';
+    } else {
+      badge = 'Conviene vendere privato';
+      badgeCls = 'warn';
+    }
+  } else if (con !== null) {
+    badge = 'Rottamazione obbligatoria';
+    badgeCls = 'warn';
+  } else {
+    badge = 'Nessuna rottamazione';
+    badgeCls = 'ok';
+  }
+
+  const extra = [];
+  if (params.calcOn) {
+    extra.push(['IPT', num0(params.ipt)]);
+    if (params.verniceOn) extra.push(['Vernice/optional', num0(params.vernice)]);
+    if (scelto.tipo === 'con') extra.push(['Gestione rottamazione', num0(params.rott)]);
+  }
+  const extraTot = extra.reduce(function (s, e) { return s + e[1]; }, 0);
+  const bonifico = scelto.prezzo + extraTot;
+
+  const consumo = toNum(o.consumo_stimato_l_100km) || 6;
+  const prezzoCarb = PREZZO_CARBURANTE[o.alimentazione] || 1.80;
+  const km = Math.max(0, num0(params.km));
+  const carburante = consumo * km / 100 * prezzoCarb;
+  const cinqueAnni = bonifico + carburante * 5 + SPESA_FISSA_ANNUA * 5;
+  const sconto = (listino !== null && listino > scelto.prezzo) ? listino - scelto.prezzo : 0;
+
+  return {
+    senza: senza, con: con, listino: listino, scelto: scelto,
+    netto: scelto.netto, badge: badge, badgeCls: badgeCls, extra: extra,
+    bonifico: bonifico, carburante: carburante, cinqueAnni: cinqueAnni, sconto: sconto,
+    costo: params.calcOn ? bonifico : scelto.netto
+  };
+}
+
+function dataIt(iso) {
+  const parti = String(iso || '').split('-');
+  if (parti.length === 3) return parti[2] + '/' + parti[1] + '/' + parti[0];
+  return String(iso || '');
+}
+
+/* ------------------------------------------------------------
+   Schede offerte
+   ------------------------------------------------------------ */
+function badgesStorico(o) {
+  const b = [];
+  const delta = toNum(o.delta_prezzo);
+  if (o.stato_storico === 'nuova') b.push('<span class="badge new">NUOVA</span>');
+  if (o.stato_storico === 'prezzo_sceso' && delta !== null) b.push('<span class="badge down">RIBASSO ' + eurSegno(delta) + '</span>');
+  if (o.stato_storico === 'prezzo_salito' && delta !== null) b.push('<span class="badge up">RINCARO ' + eurSegno(delta) + '</span>');
+  if (o.minimo_storico && o.stato_storico !== 'nuova') b.push('<span class="badge min">MINIMO STORICO</span>');
+  if (o.listino_alzato) b.push('<span class="badge up">ATTENZIONE: LISTINO ALZATO</span>');
+  return b.join('');
+}
+
+function cardHtml(o, c) {
+  const titolo = escapeHtml(o.marca) + ' ' + escapeHtml(o.modello);
+  const sub = [o.allestimento_motore, o.alimentazione].filter(Boolean).map(escapeHtml).join(' · ');
+  let h = '<article class="card">';
+  h += '<div class="badges">' + badgesStorico(o) + '</div>';
+  h += '<h3>' + titolo + '</h3>';
+  h += '<div class="sub">' + sub + '</div>';
+  h += '<div><span class="price-main">' + eur(c.scelto.prezzo) + ' <span>in contanti</span></span>' +
+       (c.listino && c.listino > c.scelto.prezzo ? ' <span class="price-list">' + eur(c.listino) + '</span>' : '') + '</div>';
+  h += '<div class="kv"><span>Prezzo promo (' + (c.scelto.tipo === 'con' ? 'con rottamazione' : 'senza rottamazione') + ')</span><b>' + eur(c.scelto.prezzo) + '</b></div>';
+  if (c.senza !== null) h += '<div class="kv"><span>Senza rottamazione</span><b>' + eur(c.senza) + '</b></div>';
+  if (c.con !== null) h += '<div class="kv"><span>Con rottamazione</span><b>' + eur(c.con) + '</b></div>';
+  h += '<div class="kv tot"><span>Costo Netto Reale</span><b>' + eur(c.netto) + '</b></div>';
+  h += '<div><span class="badge ' + c.badgeCls + '">' + escapeHtml(c.badge) + '</span></div>';
+  if (params.calcOn) {
+    h += '<div class="kv"><span>Bonifico Reale stimato</span><b>' + eur(c.bonifico) + '</b></div>';
+    if (c.extra.length) {
+      h += '<div class="flags">' + c.extra.map(function (e) {
+        return '<span>' + escapeHtml(e[0]) + ' ' + eur(e[1]) + '</span>';
+      }).join('') + '</div>';
+    }
+  }
+  h += '<div class="flags">' +
+       '<span>⛽ ~' + eur(c.carburante) + '/anno</span>' +
+       '<span>Costo indicativo 5 anni: ~' + eur(c.cinqueAnni) + '</span>' +
+       '<span>Garanzia ufficiale ' + escapeHtml(o.garanzia_anni || 2) + ' anni</span>' +
+       '</div>';
+  if (o.allarme_vincoli) h += '<div class="alert-vincoli">⚠ Allarme vincoli: ' + escapeHtml(o.allarme_vincoli) + '</div>';
+  if (o.note_cautela) h += '<div class="sub">Nota: ' + escapeHtml(o.note_cautela) + '</div>';
+  h += '<blockquote class="citazione">«' + escapeHtml(o.citazione_verifica) + '»</blockquote>';
+  const scadenza = o.scadenza_testo ? escapeHtml(o.scadenza_testo)
+    : (o.scadenza_iso ? 'Scade il ' + escapeHtml(dataIt(o.scadenza_iso)) : 'Scadenza non indicata');
+  h += '<div class="foot"><span>' + scadenza + '</span>' +
+       '<a href="' + escapeHtml(o.url_fonte) + '" target="_blank" rel="noopener noreferrer">Fonte ↗</a></div>';
+  h += '</article>';
+  return h;
+}
+
+function renderOfferte() {
+  const griglia = $('#offerteGrid');
+  const vuoto = $('#offerteVuote');
+  if (!griglia) return;
+
+  const tutti = DATI.offerte;
+  const ricerca = filtri.cerca.trim();
+
+  const lista = tutti.map(function (o) { return { o: o, c: calcola(o) }; }).filter(function (r) {
+    const o = r.o;
+    if (filtri.alim !== 'Tutte' && o.alimentazione !== filtri.alim) return false;
+    if (filtri.marca && String(o.marca || '') !== filtri.marca) return false;
+    if (r.c.scelto.prezzo > filtri.budget) return false;
+    if (filtri.noRott && o.rottamazione_obbligatoria) return false;
+    if (filtri.soloNovita && !(o.stato_storico === 'nuova' || o.stato_storico === 'prezzo_sceso')) return false;
+    if (ricerca) {
+      const testo = [o.marca, o.modello, o.allestimento_motore, o.alimentazione].join(' ').toLowerCase();
+      if (testo.indexOf(ricerca) === -1) return false;
+    }
+    return true;
+  });
+
+  const ordine = filtri.ordina;
+  lista.sort(function (a, b) {
+    if (ordine === 'prezzo') return a.c.scelto.prezzo - b.c.scelto.prezzo;
+    if (ordine === 'sconto') return b.c.sconto - a.c.sconto;
+    if (ordine === 'marca') {
+      return String(a.o.marca).localeCompare(String(b.o.marca), 'it') || a.c.scelto.prezzo - b.c.scelto.prezzo;
+    }
+    return a.c.costo - b.c.costo;
+  });
+
+  griglia.innerHTML = lista.map(function (r) { return cardHtml(r.o, r.c); }).join('');
+
+  const contatore = $('#fContatore');
+  if (contatore) {
+    contatore.textContent = 'Mostrate ' + lista.length + ' offerte su ' + tutti.length + ' disponibili.' +
+      (params.calcOn ? ' Bonifico Reale attivo (IPT, vernice, gestione rottamazione).' : '');
+  }
+  if (vuoto) {
+    if (!tutti.length) {
+      vuoto.style.display = 'block';
+      vuoto.textContent = 'Nessuna offerta pubblicata per ora: il primo aggiornamento automatico arriverà domenica alle 08:00.';
+    } else if (!lista.length) {
+      vuoto.style.display = 'block';
+      vuoto.textContent = 'Nessuna offerta con questi filtri: prova ad alzare il budget o a togliere qualche filtro.';
+    } else {
+      vuoto.style.display = 'none';
+    }
+  }
+}
+
+/* ------------------------------------------------------------
+   Scheda 2 — Smaschera Preventivi + Checklist
+   ------------------------------------------------------------ */
+const PREV_FIELDS = [
+  { key: 'nome', label: 'Concessionario / Modello', type: 'text', def: '' },
+  { key: 'prezzo', label: 'Prezzo scontato', type: 'number', def: 0 },
+  { key: 'ipt', label: 'IPT', type: 'number', def: 0 },
+  { key: 'messa', label: 'Messa su strada / Approntamento', type: 'number', def: 0, contestabile: true },
+  { key: 'kit', label: 'Kit sicurezza / IdentiCar', type: 'number', def: 0, contestabile: true },
+  { key: 'gestione', label: 'Gestione rottamazione', type: 'number', def: 0 },
+  { key: 'optional', label: 'Vernice / Optional', type: 'number', def: 0 },
+  { key: 'polizze', label: 'Polizze accessorie', type: 'number', def: 0, contestabile: true },
+  { key: 'usato', label: 'Valutazione usato (si sottrae)', type: 'number', def: 0 }
+];
+
+let preventivi = store.get('preventivi', [{}, {}, {}]);
+if (!Array.isArray(preventivi) || preventivi.length !== 3) preventivi = [{}, {}, {}];
+preventivi = preventivi.map(function (p) { return (p && typeof p === 'object') ? p : {}; });
+
+function preventivoTotale(p) {
+  return num0(p.prezzo) + num0(p.ipt) + num0(p.messa) + num0(p.kit) +
+    num0(p.gestione) + num0(p.optional) + num0(p.polizze) - num0(p.usato);
+}
+
+function renderPreventivi() {
+  const griglia = $('#prevGrid');
+  if (!griglia) return;
+  griglia.innerHTML = preventivi.map(function (p, i) {
+    let h = '<div class="prev-col" id="prevCol' + i + '">';
+    h += '<div class="titles"><span>Preventivo ' + (i + 1) + '</span>' +
+         '<span class="badge ok" id="prevWin' + i + '" style="display:none">Più conveniente</span></div>';
+    PREV_FIELDS.forEach(function (f) {
+      const valore = p[f.key] === undefined || p[f.key] === null ? f.def : p[f.key];
+      h += '<label class="fld">' + escapeHtml(f.label) +
+           '<input type="' + f.type + '" data-prev="' + i + '" data-campo="' + f.key + '" value="' +
+           escapeHtml(valore) + '"' + (f.type === 'number' ? ' inputmode="numeric"' : '') + '></label>';
+    });
+    h += '<div id="prevSum' + i + '"></div>';
+    h += '</div>';
+    return h;
+  }).join('');
+  aggiornaPreventivi();
+}
+
+function aggiornaPreventivi() {
+  const totali = preventivi.map(preventivoTotale);
+  let migliore = null;
+  preventivi.forEach(function (p, i) {
+    if (num0(p.prezzo) > 0 && (migliore === null || totali[i] < totali[migliore])) migliore = i;
+  });
+
+  preventivi.forEach(function (p, i) {
+    const sum = $('#prevSum' + i);
+    if (!sum) return;
+    let h = '';
+    PREV_FIELDS.slice(1).forEach(function (f) {
+      const val = num0(p[f.key]);
+      if (val === 0) return;
+      const flag = f.contestabile && val > 0;
+      h += '<div class="prev-row' + (flag ? ' contestabile' : '') + '"><span class="lbl">' +
+           escapeHtml(f.label) + '</span><span>' + eur(val) + '</span></div>';
+    });
+    const contestabili = num0(p.messa) + num0(p.kit) + num0(p.polizze);
+    h += '<div class="prev-total"><span>Bonifico Finale Reale</span><span>' + eur(totali[i]) + '</span></div>';
+    if (contestabili > 0) {
+      h += '<div class="alert-vincoli" style="margin-top:8px">⚠ Voci contestabili: ' + eur(contestabili) +
+           '. Chiedi di rimuoverle o di scontarle dal prezzo.</div>';
+    }
+    sum.innerHTML = h;
+
+    const vincitore = migliore === i && num0(p.prezzo) > 0;
+    const col = $('#prevCol' + i);
+    const badge = $('#prevWin' + i);
+    if (col) col.classList.toggle('winner', vincitore);
+    if (badge) badge.style.display = vincitore ? 'inline-block' : 'none';
+  });
+
+  const box = $('#prevVincitore');
+  if (box) {
+    if (migliore === null) {
+      box.innerHTML = '<div class="empty">Compila almeno il prezzo scontato di un preventivo per vedere il confronto.</div>';
+    } else {
+      const p = preventivi[migliore];
+      box.innerHTML = '<div class="verdetto ok">🏆 Vince il preventivo ' + (migliore + 1) +
+        (p.nome ? ' (' + escapeHtml(p.nome) + ')' : '') +
+        ' con un Bonifico Finale Reale di ' + eur(totali[migliore]) + '.</div>';
+    }
+  }
+}
+
+const CHECKLIST = [
+  'Prezzo «chiavi in mano» scritto e firmato, con IVA e messa su strada incluse',
+  'Conferma scritta che il prezzo vale anche pagando in contanti, senza finanziamento',
+  'Dettaglio di IPT, messa su strada e kit sicurezza/IdentiCar: chiedere di rimuoverli o scontarli',
+  'Garanzia ufficiale della casa: anni, chilometri e cosa esclude',
+  'Rottamazione: valore riconosciuto dell\'usato e incentivi statali applicati',
+  'Nessuna polizza accessoria obbligatoria; eventuale disdetta via PEC entro 14-60 giorni',
+  'Data massima di consegna scritta e penali in caso di ritardo',
+  'Clausole «salvo approvazione della finanziaria» e sconto condizionato al finanziamento'
+];
+
+function initChecklist() {
+  const box = $('#checklist');
+  if (!box) return;
+  let stato = store.get('checklist', []);
+  if (!Array.isArray(stato)) stato = [];
+  box.innerHTML = CHECKLIST.map(function (testo, i) {
+    return '<label><input type="checkbox" data-check="' + i + '"' + (stato[i] ? ' checked' : '') +
+      '><span>' + escapeHtml(testo) + '</span></label>';
+  }).join('');
+  $$('#checklist input').forEach(function (cb) {
+    cb.addEventListener('change', function () {
+      let attuale = store.get('checklist', []);
+      if (!Array.isArray(attuale)) attuale = [];
+      attuale = attuale.slice();
+      attuale[parseInt(cb.dataset.check, 10)] = cb.checked;
+      store.set('checklist', attuale);
+    });
+  });
+}
+
+/* ------------------------------------------------------------
+   Scheda 3 — Simulatore Contanti vs. Finanziamento + Estinzione
+   ------------------------------------------------------------ */
+const SIM_CAMPI = ['sContanti', 'sFinanziato', 'sAnticipo', 'sIstruttoria', 'sIncasso', 'sTan', 'sRate', 'sPolizze'];
+
+function renderSimulatore() {
+  const uscita = $('#simOut');
+  if (!uscita) return;
+
+  const contanti = num0($('#sContanti').value);
+  const finanziato = num0($('#sFinanziato').value);
+  const anticipo = Math.max(0, num0($('#sAnticipo').value));
+  const istruttoria = num0($('#sIstruttoria').value);
+  const incasso = num0($('#sIncasso').value);
+  const tan = num0($('#sTan').value);
+  const nRate = Math.max(1, Math.round(num0($('#sRate').value) || 36));
+  const polizze = num0($('#sPolizze').value);
+  const disdetta = $('#sDisdetta') && $('#sDisdetta').checked;
+
+  const capitale = Math.max(0, finanziato - anticipo);
+  const i = tan / 100 / 12;
+  const rata = capitale <= 0 ? 0 : (i === 0 ? capitale / nRate : capitale * i / (1 - Math.pow(1 + i, -nRate)));
+  const interessiPrimaRata = capitale * i;
+  const debitoResiduo = Math.max(0, capitale - (rata - interessiPrimaRata));
+  const penale = debitoResiduo > 10000 ? debitoResiduo * 0.01 : 0;
+  const polizzePersa = disdetta ? 0 : polizze;
+  const totaleFin = anticipo + istruttoria + incasso + polizzePersa + rata + debitoResiduo + penale;
+  const differenza = totaleFin - contanti;
+
+  function riga(etichetta, valore) {
+    return '<div class="sim-row"><span>' + escapeHtml(etichetta) + '</span><b>' + eur(valore) + '</b></div>';
+  }
+
+  let h = '';
+  h += riga('Capitale finanziato (prezzo - anticipo)', capitale);
+  h += riga('Rata mensile stimata (' + nRate + ' mesi)', rata);
+  h += riga('Interessi nella 1ª rata', interessiPrimaRata);
+  h += riga('Debito residuo dopo la 1ª rata', debitoResiduo);
+  h += riga('Penale di estinzione (' + (debitoResiduo > 10000 ? '1%' : '0% — sotto 10.000 €') + ')', penale);
+  h += riga('Istruttoria pratica', istruttoria);
+  h += riga('Incasso 1ª rata + bollo', incasso);
+  h += riga(disdetta ? 'Polizze accessorie (recuperate via PEC)' : 'Polizze accessorie (non recuperate)', polizzePersa);
+  h += '<div class="sim-row tot"><span>Totale con finanziamento + estinzione</span><b>' + eur(totaleFin) + '</b></div>';
+  h += '<div class="sim-row"><span>Prezzo pagando in contanti</span><b>' + eur(contanti) + '</b></div>';
+
+  if (differenza > 0.5) {
+    h += '<div class="verdetto bad">💸 Il finanziamento con estinzione anticipata ti costa ' + eur(differenza) +
+         ' in più del bonifico. Con i numeri inseriti conviene pagare in contanti.</div>';
+  } else if (differenza < -0.5) {
+    h += '<div class="verdetto ok">✅ Con questi numeri il finanziamento + estinzione costa ' + eur(-differenza) +
+         ' in meno del bonifico: verificane però tutte le clausole prima di firmare.</div>';
+  } else {
+    h += '<div class="verdetto neutral">I due percorsi si equivalgono: scegli in base alla liquidità che vuoi tenere libera.</div>';
+  }
+  uscita.innerHTML = h;
+}
+
+function initSimulatore() {
+  if (!$('#simOut')) return;
+  const salvato = store.get('sim', {});
+  SIM_CAMPI.forEach(function (id) {
+    const el = $('#' + id);
+    if (el && salvato && salvato[id] !== undefined && salvato[id] !== null) el.value = salvato[id];
+  });
+  const disdetta = $('#sDisdetta');
+  if (disdetta && salvato && salvato.sDisdetta) disdetta.checked = true;
+
+  SIM_CAMPI.forEach(function (id) {
+    const el = $('#' + id);
+    if (!el) return;
+    el.addEventListener('input', function () {
+      const stato = store.get('sim', {}) || {};
+      stato[id] = el.value;
+      store.set('sim', stato);
+      renderSimulatore();
+    });
+  });
+  if (disdetta) {
+    disdetta.addEventListener('change', function (e) {
+      const stato = store.get('sim', {}) || {};
+      stato.sDisdetta = e.target.checked;
+      store.set('sim', stato);
+      renderSimulatore();
+    });
+  }
+  renderSimulatore();
+}
+
+/* ------------------------------------------------------------
+   Avvio
+   ------------------------------------------------------------ */
+function init() {
+  aggiornaRadar();
+  aggiornaParamsUI();
+  bindEventi();
+
+  const grigliaPrev = $('#prevGrid');
+  if (grigliaPrev) {
+    grigliaPrev.addEventListener('input', function (e) {
+      const t = e.target;
+      if (!t || !t.dataset || t.dataset.prev === undefined) return;
+      const indice = parseInt(t.dataset.prev, 10);
+      const campo = t.dataset.campo;
+      if (isNaN(indice) || !campo) return;
+      preventivi[indice][campo] = t.value;
+      store.set('preventivi', preventivi);
+      aggiornaPreventivi();
+    });
+    renderPreventivi();
+    const reset = $('#prevReset');
+    if (reset) {
+      reset.addEventListener('click', function () {
+        preventivi = [{}, {}, {}];
+        store.set('preventivi', preventivi);
+        renderPreventivi();
+      });
+    }
+  }
+
+  initChecklist();
+  initSimulatore();
+
+  const ultima = store.get('tab', 'offerte');
+  if (ultima && $('#tab-' + ultima)) attivaTab(ultima);
+  caricaDati();
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', init);
+} else {
+  init();
+}
+/* fine script */
+</script>
+</body>
+</html>

@@ -1,0 +1,135 @@
+{
+  "kia|picanto|benzina": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 14950.0,
+      "listino": null
+    }
+  ],
+  "fiat|pandina|mild hybrid": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 11750.0,
+      "listino": 15950.0
+    }
+  ],
+  "opel|corsa|benzina": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 14700.0,
+      "listino": null
+    }
+  ],
+  "fiat|grande panda|benzina": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 15900.0,
+      "listino": null
+    }
+  ],
+  "citroën|c4|mild hybrid": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 21600.0,
+      "listino": null
+    }
+  ],
+  "fiat|panda|mild hybrid": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 12900.0,
+      "listino": 15950.0
+    }
+  ],
+  "seat|arona|benzina": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 19500.0,
+      "listino": 26305.0
+    }
+  ],
+  "hyundai|bayon|benzina": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 18600.0,
+      "listino": null
+    }
+  ],
+  "nissan|x-trail|full hybrid": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 25950.0,
+      "listino": null
+    }
+  ],
+  "fawcar|bestune t77|benzina": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 24498.0,
+      "listino": 26998.0
+    }
+  ],
+  "fawcar|bestune t90|benzina": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 27998.0,
+      "listino": 29998.0
+    }
+  ],
+  "mg|hs|full hybrid": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 25990.0,
+      "listino": 31990.0
+    }
+  ],
+  "dfsk|glory 500|benzina": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 16988.0,
+      "listino": null
+    }
+  ],
+  "mg|zs|benzina": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 16490.0,
+      "listino": 20490.0
+    }
+  ],
+  "emc|4|benzina": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 15800.0,
+      "listino": 17700.0
+    }
+  ],
+  "fiat|600|mild hybrid": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 20450.0,
+      "listino": 26650.0
+    }
+  ],
+  "mazda|2 hybrid|full hybrid": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 18950.0,
+      "listino": 25500.0
+    }
+  ],
+  "peugeot|208|benzina": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 14950.0,
+      "listino": 22850.0
+    }
+  ],
+  "volkswagen|polo|benzina": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 18900.0,
+      "listino": 22250.0
+    }
+  ]
+}
