@@ -98,6 +98,14 @@ EXCLUDE_DOMAINS = [
     "facile.it",
     "hurry.it",
     "brumbrum.it",
+    # Fonti social: non sono fonti verificabili per un prezzo ufficiale
+    "instagram.com",
+    "facebook.com",
+    "tiktok.com",
+    "youtube.com",
+    "x.com",
+    "twitter.com",
+    "pinterest.com",
 ]
 
 ALIMENTAZIONI_AMMESSE = {
@@ -109,16 +117,28 @@ ALIMENTAZIONI_AMMESSE = {
     "Metano",
 }
 
-# Keywords usate per ritagliare le finestre di testo più interessanti
-KEYWORDS_ESTRATTO = [
-    "finanziamento", "contanti", "rottamazione", "listino", "sconto",
-    "€", "promo", "senza", "IPT", "pronta consegna",
-]
-
 PREZZO_MAX = 30000          # tetto massimo in euro (auto nuove, contanti)
 PREZZO_MIN = 7000           # sotto questo valore sono rate/anticipi, non prezzi
-MAX_ESTRATTO = 4500         # caratteri massimi per documento inviato a DeepSeek
-BATCH_SIZE = 4              # documenti per chiamata DeepSeek
+CHUNK_SIZE = 5000           # caratteri per chunk di un articolo lungo
+CHUNK_OVERLAP = 300         # caratteri di sovrapposizione tra chunk consecutivi
+MAX_CHUNK_ARTICOLO = 5      # massimo 5 chunk per articolo (25.000 caratteri)
+SOGLIA_CHUNK_PORTALI = 4500  # oltre questa soglia si spezzano solo gli articoli dei portali
+BATCH_SIZE = 4              # documenti (chunk) per chiamata DeepSeek
+
+# Portali riepilogativi: classifiche, listini e promozioni con decine di modelli.
+# Solo per questi domini un articolo lungo viene spezzato in chunk sovrapposti,
+# così anche le marche in fondo alla classifica arrivano a DeepSeek.
+PORTALI_RIEPILOGATIVI = (
+    "alvolante.it",
+    "quotidianomotori.com",
+    "sicurauto.it",
+    "motor1.com",
+    "hdmotori.it",
+    "quattroruote.it",
+    "automoto.it",
+    "carx.it",
+    "virgilio.it",
+)
 MAX_STORICO_SETTIMANE = 52  # profondità massima dello storico per chiave
 TIMEOUT_TAVILY = 60
 TIMEOUT_OPENAI = 120
@@ -135,6 +155,9 @@ GARANZIA_PER_MARCA = {
     "volkswagen": 2, "skoda": 2, "seat": 2, "cupra": 2, "ford": 2,
     "audi": 2, "bmw": 2, "mercedes": 2, "mercedes-benz": 2, "volvo": 2,
     "mini": 2,
+    # Nuovi marchi (spesso presenti solo nei listini)
+    "mahindra": 3, "dfsk": 5, "swm": 5, "cirelli": 5, "baic": 5,
+    "faw": 5, "fawcar": 5, "ds": 2,
 }
 
 # Consumo medio (l/100km — per il metano kg/100km) per alimentazione
@@ -231,27 +254,40 @@ def verifica_preflight(dry_run: bool, test_email: bool, no_email: bool) -> bool:
 # ---------------------------------------------------------------------------
 # Query Tavily
 # ---------------------------------------------------------------------------
-def costruisci_query(mese_it: str, anno: int) -> list[str]:
-    """Batteria di 12 query per coprire portali e tutti i marchi venduti in Italia."""
+def costruisci_query(mese_it: str, anno: int) -> list[tuple[str, str]]:
+    """
+    Batteria di query per coprire portali e tutti i marchi venduti in Italia.
+    Ritorna una lista di tuple (query, time_range):
+      - "month" per le promozioni del mese corrente;
+      - "year"  per i listini ufficiali (restano validi anche se aggiornati
+        qualche mese fa: con "month" verrebbero tagliati fuori).
+    """
     mese_anno = f"{mese_it} {anno}"
     return [
-        f"promozioni auto nuove acquisto contanti senza finanziamento {mese_anno} Italia",
-        f"offerte auto nuove senza finanziamento rottamazione {mese_anno} sotto 30000 euro",
-        f"site:alvolante.it promozioni auto {mese_anno} senza finanziamento",
-        f"site:motor1.com OR site:hdmotori.it promozioni offerte auto {mese_anno} contanti",
-        f"site:quattroruote.it OR site:automoto.it promozioni auto nuove {mese_anno}",
-        f"promozioni offerte auto {mese_anno} senza finanziamento Fiat OR Lancia OR Alfa Romeo OR Jeep OR Abarth",
-        f"promozioni offerte auto {mese_anno} senza finanziamento Dacia OR Renault OR Peugeot OR Citroen OR Opel",
-        f"promozioni offerte auto {mese_anno} senza finanziamento Toyota OR Suzuki OR Hyundai OR Kia OR Mazda",
-        f"promozioni offerte auto {mese_anno} senza finanziamento Volkswagen OR Skoda OR Seat OR Ford OR Nissan",
-        f"promozioni offerte auto {mese_anno} senza finanziamento MG OR DR OR EVO OR Omoda OR Jaecoo OR EMC OR Sportequipe",
-        f"promozioni offerte auto {mese_anno} senza finanziamento Honda OR Mitsubishi OR Subaru OR KGM OR SsangYong OR Mini",
-        f"promozioni offerte auto {mese_anno} senza finanziamento Audi OR BMW OR Mercedes OR Volvo OR Cupra",
-        # --- Query per i LISTINI UFFICIALI (marchi che fanno poche promo) ---
-        f"auto nuove sotto 30000 euro prezzo di listino {anno} Italia benzina ibrida GPL",
-        f"listino prezzi auto nuove {anno} Dacia OR Suzuki OR DR OR EVO OR MG Italia",
-        f"listino prezzi auto nuove {anno} Toyota OR Hyundai OR Kia OR Skoda OR Renault Italia",
-        f"listino prezzi auto nuove {anno} Volkswagen OR Seat OR Ford OR Fiat OR Peugeot Italia",
+        # ---------------- PROMOZIONI (ultimo mese) ----------------
+        (f"promozioni auto nuove acquisto contanti senza finanziamento {mese_anno} Italia", "month"),
+        (f"offerte auto nuove senza finanziamento rottamazione {mese_anno} sotto 30000 euro", "month"),
+        (f"site:alvolante.it promozioni offerte auto {mese_anno}", "month"),
+        (f"site:quotidianomotori.com offerte auto promozioni migliori del mese {mese_anno}", "month"),
+        (f"site:sicurauto.it promozioni offerte auto {mese_anno}", "month"),
+        (f"site:motor1.com OR site:hdmotori.it promozioni offerte auto {mese_anno} contanti", "month"),
+        (f"site:quattroruote.it OR site:automoto.it promozioni offerte auto nuove {mese_anno}", "month"),
+        (f"offerte promozioni {mese_anno} senza finanziamento Toyota Yaris OR Aygo X OR Hyundai i10 OR i20 OR Bayon", "month"),
+        (f"offerte promozioni {mese_anno} senza finanziamento Volkswagen Polo OR T-Cross OR Skoda Fabia OR Kamiq OR SEAT Ibiza OR Arona", "month"),
+        (f"offerte promozioni {mese_anno} senza finanziamento Fiat Panda OR Grande Panda OR 600 OR Lancia Ypsilon OR Jeep Avenger OR Alfa Romeo Junior", "month"),
+        (f"offerte promozioni {mese_anno} senza finanziamento Dacia Sandero OR Duster OR Renault Clio OR Captur OR Peugeot 208 OR 2008", "month"),
+        (f"offerte promozioni {mese_anno} senza finanziamento Citroen C3 OR C4 OR Opel Corsa OR Mokka OR Ford Puma", "month"),
+        (f"offerte promozioni {mese_anno} senza finanziamento Suzuki Swift OR Vitara OR Kia Picanto OR Stonic OR Mazda 2 OR Nissan Juke", "month"),
+        (f"offerte promozioni {mese_anno} senza finanziamento Honda Jazz OR Mitsubishi Colt OR ASX OR Subaru OR Audi A1 OR Mini OR Cupra OR DS", "month"),
+        (f"offerte promozioni {mese_anno} senza finanziamento MG OR DR OR EVO OR Omoda OR Jaecoo OR KGM OR SsangYong OR FAW", "month"),
+        # ---------------- LISTINI UFFICIALI (ultimo anno) ----------------
+        (f"auto nuove piu economiche sotto 30000 euro listino prezzi {anno} Italia benzina ibrida GPL", "year"),
+        (f"listino prezzi auto nuove {anno} Toyota Aygo X OR Yaris OR Hyundai i10 OR i20 OR Kia Picanto OR Suzuki Swift Italia", "year"),
+        (f"listino prezzi auto nuove {anno} Volkswagen Polo OR T-Cross OR Skoda Fabia OR Kamiq OR SEAT Ibiza OR Ford Puma Italia", "year"),
+        (f"listino prezzi auto nuove {anno} Dacia Sandero OR Duster OR Renault Clio OR Captur OR Lancia Ypsilon OR Jeep Avenger Italia", "year"),
+        (f"listino prezzi auto nuove {anno} Nissan Juke OR Honda Jazz OR Mitsubishi Colt OR Mazda 2 OR Opel Corsa OR Peugeot 208 Italia", "year"),
+        (f"listino prezzi auto nuove {anno} DR 3.0 OR DR 5.0 OR EVO OR MG3 OR MG ZS OR Omoda 5 OR KGM Tivoli Italia", "year"),
+        (f"listino prezzi auto nuove {anno} Mahindra KUV100 OR DFSK Glory OR SWM OR Cirelli OR BAIC OR EMC OR Sportequipe Italia", "year"),
     ]
 
 
@@ -270,54 +306,45 @@ def normalizza_url(url: str) -> str:
         return url.strip()
 
 
-def estratto_pulito(testo: str, limite: int = MAX_ESTRATTO) -> str:
+def spezza_in_chunk(testo: str) -> list[str]:
     """
-    Riduce un testo lungo a `limite` caratteri senza perdere le parti utili:
-    conserva i primi 2.000 caratteri + finestre attorno alle keyword chiave.
+    Spezza un articolo lungo in chunk sovrapposti invece di troncarlo:
+    chunk da CHUNK_SIZE caratteri, sovrapposizione CHUNK_OVERLAP,
+    massimo MAX_CHUNK_ARTICOLO chunk per articolo (25.000 caratteri).
+    Così anche le marche in fondo a una classifica (dalla H alla Z) arrivano a DeepSeek.
     """
-    if not testo:
-        return ""
-    t = re.sub(r"\s+", " ", str(testo)).strip()
-    if len(t) <= limite:
-        return t
+    t = re.sub(r"\s+", " ", str(testo or "")).strip()
+    if not t:
+        return []
+    if len(t) <= CHUNK_SIZE:
+        return [t]
 
-    testa = t[:2000]
-    resto = t[2000:]
-
-    finestre: list[tuple[int, int]] = []
-    for kw in KEYWORDS_ESTRATTO:
-        for match in re.finditer(re.escape(kw), resto, flags=re.IGNORECASE):
-            inizio = max(0, match.start() - 300)
-            fine = min(len(resto), match.end() + 300)
-            finestre.append((inizio, fine))
-
-    finestre.sort()
-    unite: list[list[int]] = []
-    for inizio, fine in finestre:
-        if unite and inizio <= unite[-1][1] + 40:
-            unite[-1][1] = max(unite[-1][1], fine)
-        else:
-            unite.append([inizio, fine])
-
-    pezzi = [testa]
-    usati = len(testa)
-    for inizio, fine in unite:
-        frammento = resto[inizio:fine]
-        spazio = limite - usati - 3
-        if spazio <= 150:
+    chunk: list[str] = []
+    inizio = 0
+    while inizio < len(t) and len(chunk) < MAX_CHUNK_ARTICOLO:
+        fine = min(len(t), inizio + CHUNK_SIZE)
+        pezzo = t[inizio:fine].strip()
+        if pezzo:
+            chunk.append(pezzo)
+        if fine >= len(t):
             break
-        if len(frammento) > spazio:
-            frammento = frammento[:spazio].rstrip()
-        pezzi.append(frammento)
-        usati += len(frammento) + 3
-
-    return " … ".join(pezzi)
+        inizio = fine - CHUNK_OVERLAP
+    return chunk
 
 
-def chiamata_tavily(query: str, api_key: str) -> list[dict]:
+def _e_portale_riepilogativo(url: str) -> bool:
+    """True se l'URL appartiene a un portale riepilogativo (classifiche/listini)."""
+    host = urlsplit(str(url or "")).netloc.lower()
+    if host.startswith("www."):
+        host = host[4:]
+    return any(host == dominio or host.endswith("." + dominio) for dominio in PORTALI_RIEPILOGATIVI)
+
+
+def chiamata_tavily(query: str, api_key: str, time_range: str = "month") -> list[dict]:
     """
-    Una singola query Tavily. Se l'API risponde 400/422 per `time_range`,
-    ritenta senza `time_range`. Solleva eccezione sugli altri errori.
+    Una singola query Tavily con il `time_range` specifico ("month" per le
+    promozioni, "year" per i listini). Se l'API risponde 400/422 per
+    `time_range`, ritenta senza `time_range`. Solleva eccezione sugli altri errori.
     """
     corpo = {
         "api_key": api_key,
@@ -325,7 +352,7 @@ def chiamata_tavily(query: str, api_key: str) -> list[dict]:
         "search_depth": "advanced",
         "max_results": 5,
         "include_raw_content": True,
-        "time_range": "month",
+        "time_range": time_range,
         "exclude_domains": EXCLUDE_DOMAINS,
     }
     corpo_senza_time = {k: v for k, v in corpo.items() if k != "time_range"}
@@ -344,9 +371,12 @@ def chiamata_tavily(query: str, api_key: str) -> list[dict]:
     raise RuntimeError(ultimo_errore or "risposta Tavily non valida")
 
 
-def raccogli_documenti(query_list: list[str], api_key: str) -> tuple[list[dict], int]:
+def raccogli_documenti(query_list: list[tuple[str, str]], api_key: str) -> tuple[list[dict], int]:
     """
-    Esegue tutte le query, deduplica gli URL e prepara gli estratti puliti.
+    Esegue tutte le query (ognuna col proprio time_range), deduplica gli URL e
+    spezza in chunk sovrapposti (stesso url, più chunk) SOLO gli articoli lunghi
+    (> SOGLIA_CHUNK_PORTALI caratteri) dei portali riepilogativi; le altre fonti
+    restano un documento unico.
     Ritorna (documenti, numero_query_riuscite). Fallisce solo se TUTTE
     le query falliscono.
     """
@@ -354,16 +384,17 @@ def raccogli_documenti(query_list: list[str], api_key: str) -> tuple[list[dict],
     visti: set[str] = set()
     riuscite = 0
 
-    for indice, query in enumerate(query_list, start=1):
-        etichetta = f"query {indice}/{len(query_list)}"
+    for indice, (query, time_range) in enumerate(query_list, start=1):
+        etichetta = f"query {indice}/{len(query_list)} [{time_range}]"
         try:
-            risultati = chiamata_tavily(query, api_key)
+            risultati = chiamata_tavily(query, api_key, time_range)
             riuscite += 1
         except Exception as exc:
             log(f"{etichetta} fallita ({exc}) — continuo", "WARN")
             continue
 
-        nuovi = 0
+        nuove_fonti = 0
+        nuovi_chunk = 0
         for r in risultati:
             url = (r.get("url") or "").strip()
             if not url.startswith(("http://", "https://")):
@@ -372,14 +403,32 @@ def raccogli_documenti(query_list: list[str], api_key: str) -> tuple[list[dict],
             if chiave in visti:
                 continue
             visti.add(chiave)
+
             testo_grezzo = r.get("raw_content") or r.get("content") or ""
-            documenti.append({
-                "url": url,
-                "titolo": (r.get("title") or "").strip()[:300],
-                "testo": estratto_pulito(testo_grezzo),
-            })
-            nuovi += 1
-        log(f"{etichetta}: {len(risultati)} risultati, {nuovi} nuovi documenti")
+            testo_grezzo = re.sub(r"\s+", " ", str(testo_grezzo or "")).strip()
+            if _e_portale_riepilogativo(url) and len(testo_grezzo) > SOGLIA_CHUNK_PORTALI:
+                # Portale riepilogativo con articolo lungo: chunk sovrapposti
+                # (5.000 caratteri, 300 di sovrapposizione, max 5 chunk), stesso url.
+                pezzi = spezza_in_chunk(testo_grezzo)
+            else:
+                # Fonte singola (o articolo corto): un solo documento, tagliato
+                # a CHUNK_SIZE caratteri per non gonfiare il prompt.
+                pezzi = spezza_in_chunk(testo_grezzo)[:1]
+            if not pezzi:
+                continue
+            titolo = (r.get("title") or "").strip()[:300]
+            totale_chunk = len(pezzi)
+            for posizione, pezzo in enumerate(pezzi, start=1):
+                documenti.append({
+                    "url": url,
+                    "titolo": titolo,
+                    "testo": pezzo,
+                    "chunk": posizione,
+                    "chunk_totali": totale_chunk,
+                })
+            nuove_fonti += 1
+            nuovi_chunk += totale_chunk
+        log(f"{etichetta}: {len(risultati)} risultati, {nuove_fonti} nuove fonti, {nuovi_chunk} chunk")
 
     if riuscite == 0:
         raise RuntimeError("tutte le query Tavily sono fallite")
@@ -409,6 +458,9 @@ REGOLE TASSATIVE
    "Benzina", "Mild Hybrid", "Full Hybrid", "GPL", "Diesel", "Metano".
    Se il testo dice "elettrica", "BEV", "plug-in", "PHEV", "ricaricabile",
    "zero emissioni" o non è chiaro, SCARTA l'auto.
+   NON presumere mai "Mild Hybrid": se il testo cita solo un motore benzina
+   (es. "1.2 Turbo 100", "1.0 MPI", "1.0 TSI") SENZA scrivere esplicitamente
+   "Hybrid", "Ibrida", "MHEV" o "48V", scrivi "Benzina".
 
 3) REGOLA D'ORO SUL FINANZIAMENTO.
    Estrai un'auto SOLO SE il testo dichiara ESPLICITAMENTE un prezzo valido
@@ -561,10 +613,12 @@ def estrai_offerte(client, modello: str, documenti: list[dict]) -> list[dict]:
             continue
         blocchi = []
         for pos, doc in enumerate(lotto, start=1):
+            totale_chunk = doc.get("chunk_totali", 1)
+            parte = f" (parte {doc.get('chunk', 1)}/{totale_chunk})" if totale_chunk > 1 else ""
             blocchi.append(
                 f"--- DOCUMENTO {pos} ---\n"
                 f"URL: {doc['url']}\n"
-                f"TITOLO: {doc['titolo']}\n"
+                f"TITOLO: {doc['titolo']}{parte}\n"
                 f"TESTO:\n{doc['testo']}\n"
             )
         messaggio_utente = (
@@ -664,6 +718,11 @@ def normalizza_alimentazione(valore) -> str:
     if not testo:
         return ""
     minuscolo = testo.lower().replace("-", " ")
+    # EV/PHEV: MAI convertire verso "Full Hybrid" (verrà scartata dal filtro).
+    # Si restituisce il testo originale, che non è tra le alimentazioni ammesse.
+    for token in EV_TOKENS_ALIMENTAZIONE:
+        if token in minuscolo:
+            return testo
     for ammessa in ALIMENTAZIONI_AMMESSE:
         if ammessa.lower() == testo.lower():
             return ammessa
@@ -702,9 +761,17 @@ def _testo_min(valore) -> str:
 
 
 def _e_elettrica_o_plugin(voce: dict, alimentazione: str) -> bool:
-    """Blocco EV/PHEV: flag del modello + alimentazione + indicatori nel nome."""
+    """Blocco EV/PHEV: flag del modello + alimentazione grezza/normalizzata + indicatori nel nome."""
     if voce.get("elettrica_o_plugin") is True:
         return True
+
+    # Controllo SEMPRE la stringa GREZZA prima della normalizzazione: un
+    # "Plug-in Hybrid" non deve mai sfuggire passando per "Full Hybrid".
+    grezza = _testo_min(voce.get("alimentazione")).lower().replace("-", " ")
+    for token in EV_TOKENS_ALIMENTAZIONE:
+        if token in grezza:
+            return True
+
     if alimentazione not in ALIMENTAZIONI_AMMESSE:
         return True
     alimentazione_min = alimentazione.lower()
@@ -758,13 +825,44 @@ def _norm_chiave(testo) -> str:
     return t.strip()
 
 
+MARCA_CANONICA = {
+    "citroen": "Citroën",
+    "skoda": "Škoda",
+    "seat": "SEAT",
+    "vw": "Volkswagen",
+    "volkswagen": "Volkswagen",
+    "mg": "MG",
+    "dr": "DR",
+    "evo": "EVO",
+    "emc": "EMC",
+    "kgm": "KGM",
+    "dfsk": "DFSK",
+    "swm": "SWM",
+    "baic": "BAIC",
+    "ds": "DS",
+    "bmw": "BMW",
+    "faw": "FAW",
+    "fawcar": "FAW",
+}
+
+
+def normalizza_marca(marca) -> str:
+    """Riporta la marca alla grafia canonica (Citroën, Škoda, SEAT, FAW, ...)."""
+    testo = _testo_min(marca)
+    if not testo:
+        return ""
+    chiave = _norm_chiave(testo).replace(" ", "")
+    return MARCA_CANONICA.get(chiave, testo)
+
+
 def _chiave_dedup(marca: str, modello: str, alimentazione: str) -> tuple:
     """
     Chiave di deduplica tollerante alle varianti di scrittura:
     "MG / MG3", "MG / MG 3", "MG / 3" collassano sulla stessa chiave
     (stessi spazi/accenti e prefisso marca rimosso dal modello).
+    La marca passa prima dalla grafia canonica (Citroen -> Citroën, FAWCAR -> FAW).
     """
-    marca_norm = _norm_chiave(marca).replace(" ", "")
+    marca_norm = _norm_chiave(normalizza_marca(marca)).replace(" ", "")
     modello_norm = _norm_chiave(modello).replace(" ", "")
     if marca_norm and modello_norm.startswith(marca_norm) and len(modello_norm) > len(marca_norm):
         modello_norm = modello_norm[len(marca_norm):]
@@ -794,7 +892,7 @@ def filtra_offerte(grezze: list[dict], oggi: date) -> tuple[list[dict], dict]:
             scarti["campi_obbligatori"] += 1
             continue
 
-        marca = _testo_min(grezza.get("marca"))[:60]
+        marca = normalizza_marca(grezza.get("marca"))[:60]
         modello = _testo_min(grezza.get("modello"))[:80]
         if not marca or not modello:
             scarti["campi_obbligatori"] += 1
@@ -900,18 +998,18 @@ def filtra_offerte(grezze: list[dict], oggi: date) -> tuple[list[dict], dict]:
         # 8) DEDUPLICAZIONE INTELLIGENTE:
         #    - a parità di chiave vince SEMPRE la "promozione" sul "listino";
         #    - tra record dello stesso tipo vince il più completo (poi il prezzo più basso);
-        #    - se la voce tenuta non aveva il prezzo di listino, lo recupera dallo scartato.
+        #    - i prezzi mancanti (listino, contanti senza/con rottamazione) vengono
+        #      recuperati dalla voce scartata e i derivati ricalcolati.
         chiave = _chiave_dedup(marca, modello, alimentazione)
         if chiave in indice_per_chiave:
             scarti["duplicato"] += 1
             posizione = indice_per_chiave[chiave]
             esistente = valide[posizione]
             if _preferisci(offerta, esistente):
-                if offerta["prezzo_listino"] is None and esistente.get("prezzo_listino") is not None:
-                    offerta["prezzo_listino"] = esistente["prezzo_listino"]
+                _fondi_prezzi(offerta, esistente)
                 valide[posizione] = offerta
-            elif esistente.get("prezzo_listino") is None and offerta.get("prezzo_listino") is not None:
-                esistente["prezzo_listino"] = offerta["prezzo_listino"]
+            else:
+                _fondi_prezzi(esistente, offerta)
         else:
             indice_per_chiave[chiave] = len(valide)
             valide.append(offerta)
@@ -928,6 +1026,38 @@ def _preferisci(nuova: dict, esistente: dict) -> bool:
     if punteggio_nuova != punteggio_esistente:
         return punteggio_nuova > punteggio_esistente
     return nuova.get("prezzo_migliore", 0) < esistente.get("prezzo_migliore", 0)
+
+
+def _fondi_prezzi(destinazione: dict, sorgente: dict) -> None:
+    """
+    Quando due record collassano sulla stessa chiave, recupera dalla voce
+    scartata i prezzi mancanti (listino, contanti senza/con rottamazione) e
+    ricalcola i campi derivati (prezzo_migliore, rottamazione_obbligatoria).
+    """
+    modificato = False
+    for campo in (
+        "prezzo_listino",
+        "prezzo_contanti_senza_rottamazione",
+        "prezzo_contanti_con_rottamazione",
+    ):
+        if destinazione.get(campo) is None and sorgente.get(campo) is not None:
+            destinazione[campo] = sorgente[campo]
+            modificato = True
+    if not modificato:
+        return
+
+    senza = destinazione.get("prezzo_contanti_senza_rottamazione")
+    con = destinazione.get("prezzo_contanti_con_rottamazione")
+    candidati = [p for p in (senza, con) if p is not None]
+    if candidati:
+        destinazione["prezzo_migliore"] = min(candidati)
+
+    if destinazione.get("tipo_offerta") == "listino":
+        destinazione["rottamazione_obbligatoria"] = False
+    else:
+        destinazione["rottamazione_obbligatoria"] = bool(
+            destinazione.get("rottamazione_obbligatoria")
+        ) or (senza is None and con is not None)
 
 
 def _punteggio_completezza(offerta: dict) -> int:
@@ -955,11 +1085,15 @@ def carica_storico() -> dict:
 
 
 def chiave_offerta(offerta: dict) -> str:
-    return (
-        f"{offerta['marca'].strip().lower()}|"
-        f"{offerta['modello'].strip().lower()}|"
-        f"{offerta['alimentazione'].strip().lower()}"
+    """
+    Chiave dello storico: usa la STESSA normalizzazione della deduplica
+    (marca canonica, accenti/spazi rimossi, prefisso marca tolto dal modello)
+    così "Citroen C3" e "Citroën C3" finiscono sullo stesso storico.
+    """
+    marca_n, modello_n, alimentazione_n = _chiave_dedup(
+        offerta.get("marca"), offerta.get("modello"), offerta.get("alimentazione")
     )
+    return f"{marca_n}|{modello_n}|{alimentazione_n}"
 
 
 def aggiorna_storico(offerte: list[dict], storico: dict, oggi_iso: str) -> dict:
@@ -973,9 +1107,13 @@ def aggiorna_storico(offerte: list[dict], storico: dict, oggi_iso: str) -> dict:
         if not isinstance(serie, list):
             serie = []
 
+        # Esclude l'eventuale snapshot di OGGI: rilanciando lo stesso giorno
+        # (es. --dry-run due volte) lo stato "nuova" non diventa "invariata".
         precedenti = [
             voce for voce in serie
-            if isinstance(voce, dict) and isinstance(voce.get("prezzo"), (int, float))
+            if isinstance(voce, dict)
+            and isinstance(voce.get("prezzo"), (int, float))
+            and voce.get("data") != oggi_iso
         ]
         prezzo = offerta["prezzo_migliore"]
         listino = offerta.get("prezzo_listino")
@@ -1305,7 +1443,8 @@ def main(argv=None) -> int:
     except Exception as exc:
         log(f"ricerca Tavily non riuscita: {exc}", "ERROR")
         return 1
-    log(f"Documenti unici raccolti: {len(documenti)} (query riuscite: {riuscite}/{len(query)})")
+    fonti_unici = len({d["url"] for d in documenti})
+    log(f"Raccolti {len(documenti)} chunk da {fonti_unici} fonti uniche (query riuscite: {riuscite}/{len(query)})")
     if not documenti:
         log("nessun documento utile: interrompo senza modificare i JSON esistenti", "ERROR")
         return 1
@@ -1356,7 +1495,7 @@ def main(argv=None) -> int:
         "aggiornato_il": adesso.isoformat(timespec="seconds"),
         "data_italiana": data_italiana(oggi),
         "mese_riferimento": f"{mese_it} {anno}",
-        "fonti_analizzate": len(documenti),
+        "fonti_analizzate": fonti_unici,
         "totale_offerte": len(valide),
         "totale_promozioni": totale_promozioni,
         "totale_listino": totale_listino,

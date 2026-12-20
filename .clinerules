@@ -1,0 +1,11 @@
+# Regole permanenti del progetto
+
+Usa SEMPRE `replace_in_file` con modifiche chirurgiche e mirate sulle sole righe interessate. NON usare MAI `write_to_file` per riscrivere file già esistenti. Usa `write_to_file` solo per file nuovi che non esistono ancora.
+
+## Note operative
+
+- Vale per ogni file del progetto e per ogni task, presente e futuro.
+- Una modifica = un intervento minimo su una funzione, una costante o un blocco circoscritto: mai riscrivere il file intero.
+- Se una modifica coinvolge più punti non contigui, fare più interventi separati e mirati, uno per blocco.
+- Se lo strumento chirurgico non fosse disponibile, usare l'equivalente più mirato disponibile (es. `editor` con `old_text`/`new_text` limitato al blocco interessato) e mai una riscrittura completa.
+- I file nuovi (che non esistono ancora) possono essere creati da zero.

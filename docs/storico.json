@@ -51,8 +51,8 @@
   "hyundai|bayon|benzina": [
     {
       "data": "2026-12-20",
-      "prezzo": 18600.0,
-      "listino": null
+      "prezzo": 28000.0,
+      "listino": 28000.0
     }
   ],
   "nissan|x-trail|full hybrid": [
@@ -93,7 +93,7 @@
   "mg|zs|benzina": [
     {
       "data": "2026-12-20",
-      "prezzo": 16490.0,
+      "prezzo": 20490.0,
       "listino": 20490.0
     }
   ],
@@ -205,8 +205,8 @@
   "dacia|jogger|gpl": [
     {
       "data": "2026-12-20",
-      "prezzo": 23500.0,
-      "listino": 23500.0
+      "prezzo": 18100.0,
+      "listino": 18100.0
     }
   ],
   "dacia|sandero stepway|full hybrid": [
@@ -219,15 +219,15 @@
   "dacia|duster|gpl": [
     {
       "data": "2026-12-20",
-      "prezzo": 23450.0,
-      "listino": 23450.0
+      "prezzo": 19900.0,
+      "listino": 19900.0
     }
   ],
   "renault|captur|gpl": [
     {
       "data": "2026-12-20",
-      "prezzo": 24400.0,
-      "listino": 24400.0
+      "prezzo": 24550.0,
+      "listino": 24550.0
     }
   ],
   "dacia|bigster|gpl": [
@@ -275,8 +275,8 @@
   "seat|ibiza|benzina": [
     {
       "data": "2026-12-20",
-      "prezzo": 17000.0,
-      "listino": 17000.0
+      "prezzo": 16000.0,
+      "listino": 16000.0
     }
   ],
   "citroën|c3|benzina": [
@@ -303,8 +303,8 @@
   "citroen|c3|benzina": [
     {
       "data": "2026-12-20",
-      "prezzo": 16900.0,
-      "listino": 16900.0
+      "prezzo": 15750.0,
+      "listino": 17250.0
     }
   ],
   "dacia|sandero|gpl": [
@@ -339,7 +339,7 @@
     {
       "data": "2026-12-20",
       "prezzo": 17250.0,
-      "listino": null
+      "listino": 22400.0
     }
   ],
   "seat|arona|mild hybrid": [
@@ -389,6 +389,643 @@
       "data": "2026-12-20",
       "prezzo": 22950.0,
       "listino": null
+    }
+  ],
+  "citroen|c3|mildhybrid": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 20500.0,
+      "listino": 22300.0
+    }
+  ],
+  "citroen|c3aircross|benzina": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 18550.0,
+      "listino": 20750.0
+    }
+  ],
+  "citroen|c3aircross|mildhybrid": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 25100.0,
+      "listino": 27300.0
+    }
+  ],
+  "citroen|c4|mildhybrid": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 21600.0,
+      "listino": 27400.0
+    }
+  ],
+  "citroen|c4x|mildhybrid": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 24900.0,
+      "listino": 30700.0
+    }
+  ],
+  "fiat|pandina|mildhybrid": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 11750.0,
+      "listino": 15950.0
+    }
+  ],
+  "fiat|600|benzina": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 19450.0,
+      "listino": 24150.0
+    }
+  ],
+  "fiat|600|mildhybrid": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 21950.0,
+      "listino": null
+    }
+  ],
+  "fiat|500|mildhybrid": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 22200.0,
+      "listino": null
+    }
+  ],
+  "kia|picanto|gpl": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 16700.0,
+      "listino": 18400.0
+    }
+  ],
+  "suzuki|swift|mildhybrid": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 16950.0,
+      "listino": null
+    }
+  ],
+  "toyota|yaris|fullhybrid": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 19950.0,
+      "listino": 24750.0
+    }
+  ],
+  "fiat|500hybrid|mildhybrid": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 16550.0,
+      "listino": 20150.0
+    }
+  ],
+  "fiat|panda|mildhybrid": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 11750.0,
+      "listino": 15950.0
+    }
+  ],
+  "ford|puma|mildhybrid": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 23600.0,
+      "listino": null
+    }
+  ],
+  "ford|kuga|benzina": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 26950.0,
+      "listino": null
+    }
+  ],
+  "hyundai|i20|gpl": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 18850.0,
+      "listino": 22350.0
+    }
+  ],
+  "hyundai|kona|fullhybrid": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 25950.0,
+      "listino": null
+    }
+  ],
+  "renault|clio|fullhybrid": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 23950.0,
+      "listino": null
+    }
+  ],
+  "renault|captur|fullhybrid": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 24900.0,
+      "listino": null
+    }
+  ],
+  "toyota|aygox|fullhybrid": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 17950.0,
+      "listino": 20850.0
+    }
+  ],
+  "toyota|yariscross|fullhybrid": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 24950.0,
+      "listino": 29600.0
+    }
+  ],
+  "toyota|chr|fullhybrid": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 29950.0,
+      "listino": 36250.0
+    }
+  ],
+  "dacia|striker|fullhybrid": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 29600.0,
+      "listino": 29600.0
+    }
+  ],
+  "omoda|5|benzina": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 26900.0,
+      "listino": 26900.0
+    }
+  ],
+  "omoda|5|fullhybrid": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 28500.0,
+      "listino": 28500.0
+    }
+  ],
+  "dacia|sandero|benzina": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 15800.0,
+      "listino": 15800.0
+    }
+  ],
+  "dacia|sandero|fullhybrid": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 19900.0,
+      "listino": 19900.0
+    }
+  ],
+  "dacia|sanderostreetway|benzina": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 14800.0,
+      "listino": 14800.0
+    }
+  ],
+  "dacia|sanderostepway|gpl": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 16500.0,
+      "listino": 16500.0
+    }
+  ],
+  "dacia|sanderostreetway|gpl": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 16600.0,
+      "listino": 16600.0
+    }
+  ],
+  "dacia|sanderostepway|benzina": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 17700.0,
+      "listino": 17700.0
+    }
+  ],
+  "dacia|sanderostreetway|fullhybrid": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 19900.0,
+      "listino": 19900.0
+    }
+  ],
+  "dacia|sanderostepway|fullhybrid": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 20800.0,
+      "listino": 20800.0
+    }
+  ],
+  "omoda|5shsh|fullhybrid": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 22500.0,
+      "listino": 28500.0
+    }
+  ],
+  "fiat|grandepanda|benzina": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 17900.0,
+      "listino": 17900.0
+    }
+  ],
+  "fiat|grandepanda|mildhybrid": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 19900.0,
+      "listino": 19900.0
+    }
+  ],
+  "hyundai|i10|gpl": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 20000.0,
+      "listino": 20000.0
+    }
+  ],
+  "renault|clio|gpl": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 20900.0,
+      "listino": 20900.0
+    }
+  ],
+  "mitsubishi|spacestar|gpl": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 17550.0,
+      "listino": 17550.0
+    }
+  ],
+  "evo|3|gpl": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 18400.0,
+      "listino": 18400.0
+    }
+  ],
+  "evo|4|gpl": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 19900.0,
+      "listino": 19900.0
+    }
+  ],
+  "evo|5|gpl": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 19900.0,
+      "listino": 19900.0
+    }
+  ],
+  "dr|30|gpl": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 20400.0,
+      "listino": 20400.0
+    }
+  ],
+  "dfsk|500|gpl": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 20288.0,
+      "listino": 20288.0
+    }
+  ],
+  "cirelli|1|gpl": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 21200.0,
+      "listino": 21200.0
+    }
+  ],
+  "cirelli|2|gpl": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 21800.0,
+      "listino": 21800.0
+    }
+  ],
+  "dr|40|gpl": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 21900.0,
+      "listino": 21900.0
+    }
+  ],
+  "dr|50|gpl": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 21900.0,
+      "listino": 21900.0
+    }
+  ],
+  "emc|sei|gpl": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 22400.0,
+      "listino": 22400.0
+    }
+  ],
+  "mitsubishi|colt|gpl": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 22500.0,
+      "listino": 22500.0
+    }
+  ],
+  "cirelli|3|gpl": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 24800.0,
+      "listino": 24800.0
+    }
+  ],
+  "mitsubishi|asx|gpl": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 25400.0,
+      "listino": 25400.0
+    }
+  ],
+  "cirelli|6|gpl": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 25800.0,
+      "listino": 25800.0
+    }
+  ],
+  "dr|60|gpl": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 27900.0,
+      "listino": 27900.0
+    }
+  ],
+  "dfsk|glory580|gpl": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 29288.0,
+      "listino": 29288.0
+    }
+  ],
+  "evo|6|gpl": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 29900.0,
+      "listino": 29900.0
+    }
+  ],
+  "skoda|fabia|benzina": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 20700.0,
+      "listino": 20700.0
+    }
+  ],
+  "skoda|kamiq|benzina": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 25500.0,
+      "listino": 25500.0
+    }
+  ],
+  "skoda|scala|benzina": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 26150.0,
+      "listino": 26150.0
+    }
+  ],
+  "skoda|octavia|benzina": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 29500.0,
+      "listino": 29500.0
+    }
+  ],
+  "dacia|bigster|mildhybrid": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 24800.0,
+      "listino": 24800.0
+    }
+  ],
+  "nissan|juke|benzina": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 25000.0,
+      "listino": 25000.0
+    }
+  ],
+  "honda|jazz|fullhybrid": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 21900.0,
+      "listino": null
+    }
+  ],
+  "honda|hrv|fullhybrid": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 28900.0,
+      "listino": null
+    }
+  ],
+  "honda|jazzcrosstar|fullhybrid": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 24750.0,
+      "listino": null
+    }
+  ],
+  "cirelli|3zero3|gpl": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 29900.0,
+      "listino": 29900.0
+    }
+  ],
+  "dacia|duster|mildhybrid": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 28500.0,
+      "listino": 28500.0
+    }
+  ],
+  "dr|3|gpl": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 19900.0,
+      "listino": 19900.0
+    }
+  ],
+  "dr|5|gpl": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 22900.0,
+      "listino": 22900.0
+    }
+  ],
+  "kia|stonic|gpl": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 24800.0,
+      "listino": 24800.0
+    }
+  ],
+  "renault|symbioz|gpl": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 25900.0,
+      "listino": 25900.0
+    }
+  ],
+  "dr|3|benzina": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 17900.0,
+      "listino": 17900.0
+    }
+  ],
+  "dr|5|benzina": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 19900.0,
+      "listino": 19900.0
+    }
+  ],
+  "dr|5|fullhybrid": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 26900.0,
+      "listino": 26900.0
+    }
+  ],
+  "mg|3hybrid|fullhybrid": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 21490.0,
+      "listino": 21490.0
+    }
+  ],
+  "mg|zshybrid|fullhybrid": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 25490.0,
+      "listino": 25490.0
+    }
+  ],
+  "mahindra|kuv100nxt|benzina": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 15645.0,
+      "listino": 15645.0
+    }
+  ],
+  "mahindra|kuv100|benzina": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 15645.0,
+      "listino": 15645.0
+    }
+  ],
+  "cirelli|1|benzina": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 18800.0,
+      "listino": 18800.0
+    }
+  ],
+  "dfsk|glory500|benzina": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 17988.0,
+      "listino": 17988.0
+    }
+  ],
+  "renault|clio|benzina": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 14950.0,
+      "listino": 14950.0
+    }
+  ],
+  "mahindra|kuv100|gpl": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 17395.0,
+      "listino": 17395.0
+    }
+  ],
+  "hyundai|i10|benzina": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 18500.0,
+      "listino": 18500.0
+    }
+  ],
+  "kgm|tivoli|benzina": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 19990.0,
+      "listino": 19990.0
+    }
+  ],
+  "kia|stonic|benzina": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 19950.0,
+      "listino": 19950.0
+    }
+  ],
+  "mahindra|kuv100next|benzina": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 15645.0,
+      "listino": 15645.0
+    }
+  ],
+  "mitsubishi|spacestar|benzina": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 15900.0,
+      "listino": 15900.0
+    }
+  ],
+  "mitsubishi|colt|benzina": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 19500.0,
+      "listino": 19500.0
+    }
+  ],
+  "swm|g03f|benzina": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 19990.0,
+      "listino": 19990.0
+    }
+  ],
+  "toyota|aygox|benzina": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 18950.0,
+      "listino": 18950.0
     }
   ]
 }
