@@ -275,8 +275,8 @@
   "seat|ibiza|benzina": [
     {
       "data": "2026-12-20",
-      "prezzo": 16000.0,
-      "listino": 16000.0
+      "prezzo": 17000.0,
+      "listino": 17000.0
     }
   ],
   "citroën|c3|benzina": [
@@ -368,6 +368,27 @@
       "data": "2026-12-20",
       "prezzo": 15950.0,
       "listino": 15950.0
+    }
+  ],
+  "fiat|500|mild hybrid": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 16550.0,
+      "listino": 20150.0
+    }
+  ],
+  "suzuki|swift hybrid|mild hybrid": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 16950.0,
+      "listino": 21450.0
+    }
+  ],
+  "suzuki|vitara hybrid|mild hybrid": [
+    {
+      "data": "2026-12-20",
+      "prezzo": 22950.0,
+      "listino": null
     }
   ]
 }
